@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import argparse
 
-from common import MB, random_file, running_server, scratch_dir, write_results
+from common import MB, random_file, running_server, scratch_dir, standard_chunkers, write_results
 
-from filesync.chunking import Chunker, FixedSizeChunker, GearChunker
+from filesync.chunking import Chunker
 from filesync.client import SyncClient
 
 INSERT = b"HELLO!"  # 6 bytes
@@ -45,11 +45,7 @@ def main() -> None:
     args = ap.parse_args()
     size = args.size_mb * MB
 
-    fixed, cdc = FixedSizeChunker(), GearChunker()
-    chunkers: dict[str, tuple[Chunker, dict]] = {
-        "fixed": (fixed, {"chunk_size": fixed.chunk_size}),
-        "cdc": (cdc, {"min_size": cdc.min_size, "avg_size": cdc.avg_size, "max_size": cdc.max_size}),
-    }
+    chunkers = standard_chunkers()
     results = {}
     for name, (chunker, params) in chunkers.items():
         runs = [run_one(chunker, size, seed) for seed in SEEDS]

@@ -1,7 +1,7 @@
 """Benchmark: sync a large file, make a small in-place edit, sync again.
 
 Compares the second (incremental) sync against a full re-upload of the edited
-file to an empty server, using the same client code. Run for both chunkers.
+file to an empty server, using the same client code. Run for each chunker.
 
     python benchmarks/bench_edit_sync.py [--size-mb 100] [--reps 3]
 """
@@ -11,9 +11,9 @@ from __future__ import annotations
 import argparse
 import statistics
 
-from common import MB, random_file, running_server, scratch_dir, write_results
+from common import MB, random_file, running_server, scratch_dir, standard_chunkers, write_results
 
-from filesync.chunking import Chunker, FixedSizeChunker, GearChunker
+from filesync.chunking import Chunker
 from filesync.client import SyncClient, SyncReport
 
 EDIT_BYTES = 16
@@ -78,11 +78,7 @@ def main() -> None:
     args = ap.parse_args()
     size = args.size_mb * MB
 
-    chunkers: dict[str, tuple[Chunker, dict]] = {
-        "fixed": (FixedSizeChunker(), {"chunk_size": FixedSizeChunker().chunk_size}),
-        "cdc": (GearChunker(), {"min_size": GearChunker().min_size, "avg_size": GearChunker().avg_size,
-                                "max_size": GearChunker().max_size}),
-    }
+    chunkers = standard_chunkers()
     results = {}
     for name, (chunker, params) in chunkers.items():
         runs = []

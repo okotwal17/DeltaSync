@@ -28,6 +28,18 @@ sys.path.insert(0, str(REPO_ROOT))  # so `import filesync` works when run as a s
 MB = 1_000_000  # all "MB" in results are decimal megabytes
 
 
+def standard_chunkers() -> dict[str, tuple[Any, dict[str, int]]]:
+    """The chunkers every benchmark compares: name -> (chunker, its parameters)."""
+    from filesync.chunking import CppChunker, FixedSizeChunker, GearChunker
+
+    fixed, cdc, cpp = FixedSizeChunker(), GearChunker(), CppChunker()
+    return {
+        "fixed": (fixed, {"chunk_size": fixed.chunk_size}),
+        "cdc_python": (cdc, {"min_size": cdc.min_size, "avg_size": cdc.avg_size, "max_size": cdc.max_size}),
+        "cdc_cpp": (cpp, {"min_size": cpp.min_size, "avg_size": cpp.avg_size, "max_size": cpp.max_size}),
+    }
+
+
 def _sysctl(name: str) -> str | None:
     try:
         return subprocess.run(["sysctl", "-n", name], capture_output=True, text=True, check=True).stdout.strip()

@@ -13,9 +13,8 @@ import argparse
 import statistics
 import time
 
-from common import MB, random_file, running_server, scratch_dir, write_results
+from common import MB, random_file, running_server, scratch_dir, standard_chunkers, write_results
 
-from filesync.chunking import Chunker, FixedSizeChunker, GearChunker
 from filesync.client import SyncClient
 
 
@@ -27,11 +26,7 @@ def main() -> None:
     args = ap.parse_args()
     file_size = args.file_mb * MB
 
-    fixed, cdc = FixedSizeChunker(), GearChunker()
-    chunkers: dict[str, tuple[Chunker, dict]] = {
-        "fixed": (fixed, {"chunk_size": fixed.chunk_size}),
-        "cdc": (cdc, {"min_size": cdc.min_size, "avg_size": cdc.avg_size, "max_size": cdc.max_size}),
-    }
+    chunkers = standard_chunkers()
     results = {}
     for name, (chunker, params) in chunkers.items():
         with scratch_dir() as tmp:

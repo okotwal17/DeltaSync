@@ -1,6 +1,6 @@
 {
   "benchmark": "chunker",
-  "timestamp": "2026-11-30T03:42:18.459295+00:00",
+  "timestamp": "2026-11-30T03:51:41.264614+00:00",
   "machine": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "machine": "arm64",
@@ -12,21 +12,22 @@
   "conditions": {
     "file_size_bytes": 100000000,
     "file_content": "random bytes, seed 0",
-    "measurement": "wall clock of chunk_file() (finding cut points + SHA-256 of each chunk), file in OS page cache (one warm-up run first)",
+    "measurement": "wall clock of chunk_file() (finding cut points + SHA-256 of each chunk), file in OS page cache (one warm-up run first). cdc_cpp includes starting the subprocess and parsing its output in Python.",
+    "cpp_build": "make -C cpp (-O2, Apple clang, OpenSSL libcrypto for SHA-256)",
     "reps": 3
   },
   "results": {
-    "fixed_python": {
+    "fixed": {
       "chunker_params": {
         "chunk_size": 1048576
       },
       "seconds": [
-        0.03565129195339978,
-        0.03545795800164342,
-        0.035705999936908484
+        0.03534429217688739,
+        0.03536162502132356,
+        0.0353815839625895
       ],
-      "median_seconds": 0.03565129195339978,
-      "median_mb_per_s": 2804.9474372685054,
+      "median_seconds": 0.03536162502132356,
+      "median_mb_per_s": 2827.924337179035,
       "chunks": 96,
       "mean_chunk_bytes": 1041666.6666666666
     },
@@ -37,14 +38,38 @@
         "max_size": 4194304
       },
       "seconds": [
-        4.715746708912775,
-        4.732245624996722,
-        4.743188916938379
+        4.7344697918742895,
+        4.8531262499745935,
+        4.775368874892592
       ],
-      "median_seconds": 4.732245624996722,
-      "median_mb_per_s": 21.131616556794697,
+      "median_seconds": 4.775368874892592,
+      "median_mb_per_s": 20.940790673945415,
+      "chunks": 95,
+      "mean_chunk_bytes": 1052631.5789473683
+    },
+    "cdc_cpp": {
+      "chunker_params": {
+        "min_size": 262144,
+        "avg_size": 1048576,
+        "max_size": 4194304
+      },
+      "seconds": [
+        0.0743427500128746,
+        0.07341208285652101,
+        0.07416012487374246
+      ],
+      "median_seconds": 0.07416012487374246,
+      "median_mb_per_s": 1348.4335439058375,
       "chunks": 95,
       "mean_chunk_bytes": 1052631.5789473683
     }
+  },
+  "cdc_cpp_vs_cdc_python": {
+    "speedup": 64.39267575429051,
+    "identical_chunks": true
+  },
+  "cdc_cpp_startup": {
+    "description": "chunk_file() on a 1-byte file, 20 runs",
+    "median_seconds": 0.0028123335214331746
   }
 }

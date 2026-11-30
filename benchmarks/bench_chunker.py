@@ -1,7 +1,8 @@
 """Benchmark: chunker throughput (MB/s), including SHA-256 of every chunk.
 
-Measures the pure-Python chunkers. The C++ chunker will be added here later
-so the speedup can be computed from the same run.
+Compares fixed-size, pure-Python CDC, and C++ CDC on the same file in the
+same run, and checks that the C++ chunker returns exactly the same chunks as
+the Python one. Build the C++ chunker first: make -C cpp
 
     python benchmarks/bench_chunker.py [--size-mb 100] [--reps 3]
 """
@@ -12,9 +13,9 @@ import argparse
 import statistics
 import time
 
-from common import MB, random_file, scratch_dir, write_results
+from common import MB, random_file, scratch_dir, standard_chunkers, write_results
 
-from filesync.chunking import Chunker, FixedSizeChunker, GearChunker
+STARTUP_REPS = 20
 
 
 def main() -> None:
@@ -24,33 +25,42 @@ def main() -> None:
     args = ap.parse_args()
     size = args.size_mb * MB
 
-    fixed, cdc = FixedSizeChunker(), GearChunker()
-    chunkers: dict[str, tuple[Chunker, dict]] = {
-        "fixed_python": (fixed, {"chunk_size": fixed.chunk_size}),
-        "cdc_python": (cdc, {"min_size": cdc.min_size, "avg_size": cdc.avg_size, "max_size": cdc.max_size}),
-    }
-
+    chunkers = standard_chunkers()
     results = {}
+    outputs = {}
     with scratch_dir() as tmp:
         path = tmp / "big.bin"
         random_file(path, size, seed=0)
         for name, (chunker, params) in chunkers.items():
             chunker.chunk_file(path)  # warm-up: file is in the OS page cache for every timed run
-            times, n_chunks = [], 0
-            for rep in range(args.reps):
+            times = []
+            for _ in range(args.reps):
                 start = time.perf_counter()
-                chunks = chunker.chunk_file(path)
+                outputs[name] = chunker.chunk_file(path)
                 times.append(time.perf_counter() - start)
-                n_chunks = len(chunks)
             results[name] = {
                 "chunker_params": params,
                 "seconds": times,
                 "median_seconds": statistics.median(times),
                 "median_mb_per_s": size / MB / statistics.median(times),
-                "chunks": n_chunks,
-                "mean_chunk_bytes": size / n_chunks,
+                "chunks": len(outputs[name]),
+                "mean_chunk_bytes": size / len(outputs[name]),
             }
-            print(f"[{name}] {results[name]['median_mb_per_s']:.1f} MB/s, {n_chunks} chunks")
+            print(f"[{name}] {results[name]['median_mb_per_s']:.1f} MB/s, {len(outputs[name])} chunks")
+
+        # Fixed per-call cost of the C++ chunker (starting a process), measured on a 1-byte file.
+        tiny = tmp / "tiny.bin"
+        tiny.write_bytes(b"x")
+        cpp = chunkers["cdc_cpp"][0]
+        startup = []
+        for _ in range(STARTUP_REPS):
+            start = time.perf_counter()
+            cpp.chunk_file(tiny)
+            startup.append(time.perf_counter() - start)
+
+    identical = outputs["cdc_cpp"] == outputs["cdc_python"]
+    speedup = results["cdc_python"]["median_seconds"] / results["cdc_cpp"]["median_seconds"]
+    print(f"C++ vs Python CDC: {speedup:.1f}x, identical chunks: {identical}")
 
     write_results(
         "chunker",
@@ -59,10 +69,20 @@ def main() -> None:
                 "file_size_bytes": size,
                 "file_content": "random bytes, seed 0",
                 "measurement": "wall clock of chunk_file() (finding cut points + SHA-256 of each chunk), "
-                "file in OS page cache (one warm-up run first)",
+                "file in OS page cache (one warm-up run first). cdc_cpp includes starting the "
+                "subprocess and parsing its output in Python.",
+                "cpp_build": "make -C cpp (-O2, Apple clang, OpenSSL libcrypto for SHA-256)",
                 "reps": args.reps,
             },
             "results": results,
+            "cdc_cpp_vs_cdc_python": {
+                "speedup": speedup,
+                "identical_chunks": identical,
+            },
+            "cdc_cpp_startup": {
+                "description": f"chunk_file() on a 1-byte file, {STARTUP_REPS} runs",
+                "median_seconds": statistics.median(startup),
+            },
         },
     )
 

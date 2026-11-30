@@ -1,6 +1,6 @@
 {
   "benchmark": "no_change",
-  "timestamp": "2026-11-30T03:44:02.585316+00:00",
+  "timestamp": "2026-11-30T03:53:35.491047+00:00",
   "machine": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "machine": "arm64",
@@ -20,32 +20,51 @@
       "chunker_params": {
         "chunk_size": 1048576
       },
-      "initial_sync_seconds": 0.3417915420141071,
+      "initial_sync_seconds": 0.33445629198104143,
       "no_change_sync_seconds": [
-        0.16047266591340303,
-        0.16014016699045897,
-        0.16963779111392796
+        0.15964779094792902,
+        0.1600895831361413,
+        0.17044645897112787
       ],
-      "median_no_change_sync_seconds": 0.16047266591340303,
+      "median_no_change_sync_seconds": 0.1600895831361413,
       "bytes_uploaded_per_no_change_sync": [
         0,
         0,
         0
       ]
     },
-    "cdc": {
+    "cdc_python": {
       "chunker_params": {
         "min_size": 262144,
         "avg_size": 1048576,
         "max_size": 4194304
       },
-      "initial_sync_seconds": 4.767951458925381,
+      "initial_sync_seconds": 4.651210666866973,
       "no_change_sync_seconds": [
-        4.133994417032227,
-        4.050550332991406,
-        4.177981208078563
+        4.114966375054792,
+        3.9217636671382934,
+        4.048840541858226
       ],
-      "median_no_change_sync_seconds": 4.133994417032227,
+      "median_no_change_sync_seconds": 4.048840541858226,
+      "bytes_uploaded_per_no_change_sync": [
+        0,
+        0,
+        0
+      ]
+    },
+    "cdc_cpp": {
+      "chunker_params": {
+        "min_size": 262144,
+        "avg_size": 1048576,
+        "max_size": 4194304
+      },
+      "initial_sync_seconds": 0.8251314160879701,
+      "no_change_sync_seconds": [
+        0.5481144168879837,
+        0.5350831248797476,
+        0.5686673331074417
+      ],
+      "median_no_change_sync_seconds": 0.5481144168879837,
       "bytes_uploaded_per_no_change_sync": [
         0,
         0,
