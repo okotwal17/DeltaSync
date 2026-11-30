@@ -1,9 +1,9 @@
 """Command line interface.
 
-    python -m filesync.cli serve   --data-dir data --port 8000
-    python -m filesync.cli sync    ./myfolder         --server http://127.0.0.1:8000
-    python -m filesync.cli sync    ./notes.txt        --remote notes.txt
-    python -m filesync.cli restore notes.txt ./out.txt
+    python -m deltasync.cli serve   --data-dir data --port 8000
+    python -m deltasync.cli sync    ./myfolder         --server http://127.0.0.1:8000
+    python -m deltasync.cli sync    ./notes.txt        --remote notes.txt
+    python -m deltasync.cli restore notes.txt ./out.txt
 """
 
 from __future__ import annotations
@@ -13,8 +13,8 @@ from pathlib import Path
 
 import httpx
 
-from filesync.chunking import Chunker, CppChunker, FixedSizeChunker, GearChunker
-from filesync.client import SyncClient, SyncReport
+from deltasync.chunking import Chunker, CppChunker, FixedSizeChunker, GearChunker
+from deltasync.client import SyncClient, SyncReport
 
 DEFAULT_SERVER = "http://127.0.0.1:8000"
 
@@ -32,9 +32,9 @@ def make_chunker(name: str) -> Chunker:
 def cmd_serve(args: argparse.Namespace) -> None:
     import uvicorn
 
-    from filesync.metadata import MetadataDB
-    from filesync.server import create_app
-    from filesync.store import ChunkStore, GCSChunkStore, LocalChunkStore
+    from deltasync.metadata import MetadataDB
+    from deltasync.server import create_app
+    from deltasync.store import ChunkStore, GCSChunkStore, LocalChunkStore
 
     data_dir = Path(args.data_dir)
     store: ChunkStore
@@ -86,7 +86,7 @@ def cmd_restore(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="filesync")
+    parser = argparse.ArgumentParser(prog="deltasync")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("serve", help="run the server")

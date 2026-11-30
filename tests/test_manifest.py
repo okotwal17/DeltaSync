@@ -1,8 +1,8 @@
 import pytest
 
-from filesync.chunking import Chunk
-from filesync.hashes import sha256_hex
-from filesync.manifest import Manifest
+from deltasync.chunking import Chunk
+from deltasync.hashes import sha256_hex
+from deltasync.manifest import Manifest
 
 H1 = sha256_hex(b"aaaa")
 H2 = sha256_hex(b"bb")

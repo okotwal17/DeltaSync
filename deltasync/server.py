@@ -14,11 +14,11 @@ from __future__ import annotations
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from filesync.chunking import Chunk
-from filesync.hashes import is_sha256_hex, sha256_hex
-from filesync.manifest import Manifest
-from filesync.metadata import MetadataDB
-from filesync.store import MAX_CHUNK_SIZE, ChunkNotFound, ChunkStore, DirectUploadStore
+from deltasync.chunking import Chunk
+from deltasync.hashes import is_sha256_hex, sha256_hex
+from deltasync.manifest import Manifest
+from deltasync.metadata import MetadataDB
+from deltasync.store import MAX_CHUNK_SIZE, ChunkNotFound, ChunkStore, DirectUploadStore
 
 
 # Request/response shapes. FastAPI validates incoming JSON against these
@@ -84,7 +84,7 @@ def create_app(
     """
     if direct_uploads and not isinstance(store, DirectUploadStore):
         raise ValueError(f"{type(store).__name__} does not support direct uploads")
-    app = FastAPI(title="FileSync")
+    app = FastAPI(title="DeltaSync")
 
     @app.post("/chunks/missing", response_model_exclude_none=True)
     def missing_chunks(req: MissingRequest) -> MissingResponse:

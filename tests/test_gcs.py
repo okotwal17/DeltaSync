@@ -14,12 +14,12 @@ from fastapi.testclient import TestClient
 from google.cloud import storage
 from google.oauth2 import service_account
 
-from filesync.chunking import FixedSizeChunker
-from filesync.client import IntegrityError, SyncClient
-from filesync.hashes import sha256_hex
-from filesync.metadata import MetadataDB
-from filesync.server import create_app
-from filesync.store import GCSChunkStore, LocalChunkStore
+from deltasync.chunking import FixedSizeChunker
+from deltasync.client import IntegrityError, SyncClient
+from deltasync.hashes import sha256_hex
+from deltasync.metadata import MetadataDB
+from deltasync.server import create_app
+from deltasync.store import GCSChunkStore, LocalChunkStore
 from tests.conftest import GCS_EMULATOR
 
 CHUNK = 1024

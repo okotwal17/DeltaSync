@@ -1,6 +1,6 @@
-// Content-defined chunker: a C++ port of filesync.chunking.GearChunker.
+// Content-defined chunker: a C++ port of deltasync.chunking.GearChunker.
 //
-// Usage:  filesync_chunker <file> <min_size> <avg_size> <max_size>
+// Usage:  deltasync_chunker <file> <min_size> <avg_size> <max_size>
 // Output: one line per chunk, in file order:  <offset> <length> <sha256 hex>
 //
 // It must produce exactly the same chunks as the Python version, so every

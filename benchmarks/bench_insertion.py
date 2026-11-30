@@ -15,8 +15,8 @@ import statistics
 
 from common import MB, SIZES_MB, chunkers_for, random_file, running_server, scratch_dir, write_results
 
-from filesync.chunking import Chunker
-from filesync.client import SyncClient
+from deltasync.chunking import Chunker
+from deltasync.client import SyncClient
 
 INSERT = b"HELLO!"  # 6 bytes
 INSERT_AT = 1000  # byte offset, near the start

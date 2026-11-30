@@ -14,8 +14,8 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
-from filesync.chunking import Chunk
-from filesync.hashes import is_sha256_hex
+from deltasync.chunking import Chunk
+from deltasync.hashes import is_sha256_hex
 
 
 @dataclass(frozen=True)

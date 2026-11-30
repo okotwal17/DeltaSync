@@ -19,7 +19,7 @@ from google.cloud import storage
 
 from google.auth.credentials import Credentials
 
-from filesync.hashes import is_sha256_hex, sha256_hex
+from deltasync.hashes import is_sha256_hex, sha256_hex
 
 MAX_CHUNK_SIZE = 16 * 1024 * 1024  # largest chunk any store accepts (16 MiB)
 

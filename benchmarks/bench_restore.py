@@ -14,7 +14,7 @@ import time
 
 from common import MB, SIZES_MB, random_file, running_server, scratch_dir, standard_chunkers, write_results
 
-from filesync.client import SyncClient
+from deltasync.client import SyncClient
 
 CHUNKERS = ["fixed", "cdc_cpp"]  # restore doesn't depend on the chunker's speed; cdc_python adds nothing
 

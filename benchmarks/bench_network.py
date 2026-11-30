@@ -17,7 +17,7 @@ import argparse
 import httpx
 from common import MB, ThrottledTransport, random_file, running_server, scratch_dir, standard_chunkers, write_results
 
-from filesync.client import SyncClient
+from deltasync.client import SyncClient
 
 SIZES_MB = [10, 100]  # 1000 MB at 20 Mbit/s would take ~7 minutes per full upload
 LINKS = [(20, 20), (100, 20)]  # (Mbit/s, round-trip ms)

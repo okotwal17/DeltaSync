@@ -15,7 +15,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import NamedTuple
 
-from filesync.hashes import sha256_hex
+from deltasync.hashes import sha256_hex
 
 DEFAULT_CHUNK_SIZE = 1024 * 1024  # 1 MiB
 
@@ -158,7 +158,7 @@ class GearChunker(Chunker):
 # C++ content-defined chunker (same algorithm, run as a subprocess)
 # ---------------------------------------------------------------------------
 
-DEFAULT_CPP_BINARY = Path(__file__).resolve().parent.parent / "cpp" / "build" / "filesync_chunker"
+DEFAULT_CPP_BINARY = Path(__file__).resolve().parent.parent / "cpp" / "build" / "deltasync_chunker"
 
 
 class CppChunker(Chunker):

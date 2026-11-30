@@ -16,7 +16,7 @@ import time
 
 from common import MB, random_file, running_server, scratch_dir, standard_chunkers, write_results
 
-from filesync.client import SyncClient
+from deltasync.client import SyncClient
 
 LAYOUTS = [(100, 1), (10, 10), (1, 100)]  # (number of files, MB per file)
 

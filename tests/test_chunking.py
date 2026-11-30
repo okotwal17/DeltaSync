@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from filesync.chunking import Chunk, Chunker, FixedSizeChunker
+from deltasync.chunking import Chunk, Chunker, FixedSizeChunker
 
 
 def write_file(tmp_path: Path, data: bytes) -> Path:

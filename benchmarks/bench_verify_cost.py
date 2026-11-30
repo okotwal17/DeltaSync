@@ -16,7 +16,7 @@ import time
 
 from common import MB, random_bytes, running_server, scratch_dir, write_results
 
-from filesync.hashes import sha256_hex
+from deltasync.hashes import sha256_hex
 
 CHUNK = 1024 * 1024
 SIZES_MB = [100, 1000]

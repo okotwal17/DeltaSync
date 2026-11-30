@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from filesync.hashes import sha256_hex
-from filesync.store import ChunkNotFound, ChunkStore, GCSChunkStore, LocalChunkStore
+from deltasync.hashes import sha256_hex
+from deltasync.store import ChunkNotFound, ChunkStore, GCSChunkStore, LocalChunkStore
 
 DATA = b"hello chunk"
 HASH = sha256_hex(DATA)

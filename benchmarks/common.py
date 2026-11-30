@@ -23,7 +23,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 RESULTS_DIR = REPO_ROOT / "benchmarks" / "results"
 DATA_DIR = REPO_ROOT / "benchmarks" / "data"  # gitignored scratch space
 
-sys.path.insert(0, str(REPO_ROOT))  # so `import filesync` works when run as a script
+sys.path.insert(0, str(REPO_ROOT))  # so `import deltasync` works when run as a script
 
 MB = 1_000_000  # all "MB" in results are decimal megabytes
 
@@ -46,7 +46,7 @@ def chunkers_for(size_bytes: int) -> dict[str, tuple[Any, dict[str, int]]]:
 
 def standard_chunkers() -> dict[str, tuple[Any, dict[str, int]]]:
     """The chunkers every benchmark compares: name -> (chunker, its parameters)."""
-    from filesync.chunking import CppChunker, FixedSizeChunker, GearChunker
+    from deltasync.chunking import CppChunker, FixedSizeChunker, GearChunker
 
     fixed, cdc, cpp = FixedSizeChunker(), GearChunker(), CppChunker()
     return {
@@ -138,7 +138,7 @@ class ThrottledTransport(httpx.BaseTransport):
 def running_server(data_dir: Path, verify_uploads: bool = True) -> Iterator[httpx.Client]:
     """Start a real uvicorn server in a subprocess; yield an HTTP client for it."""
     port = _free_port()
-    cmd = [sys.executable, "-m", "filesync.cli", "serve", "--data-dir", str(data_dir),
+    cmd = [sys.executable, "-m", "deltasync.cli", "serve", "--data-dir", str(data_dir),
            "--port", str(port), "--log-level", "warning"]
     if not verify_uploads:
         cmd.append("--unsafe-skip-verify")

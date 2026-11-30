@@ -5,7 +5,7 @@ httpx.Client, so the sync client can use it exactly like a real connection.
 
 GCS tests run against a local emulator (fake-gcs-server in Docker) and are
 skipped if it isn't running. Start it with:
-    docker run -d --name filesync-fake-gcs -p 4443:4443 fsouza/fake-gcs-server -scheme http -port 4443
+    docker run -d --name deltasync-fake-gcs -p 4443:4443 fsouza/fake-gcs-server -scheme http -port 4443
 """
 
 import os
@@ -21,9 +21,9 @@ from fastapi.testclient import TestClient
 from google.cloud import storage
 from google.oauth2 import service_account
 
-from filesync.metadata import MetadataDB
-from filesync.server import create_app
-from filesync.store import LocalChunkStore
+from deltasync.metadata import MetadataDB
+from deltasync.server import create_app
+from deltasync.store import LocalChunkStore
 
 
 @pytest.fixture

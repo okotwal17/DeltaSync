@@ -18,8 +18,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from filesync.chunking import Chunk
-from filesync.manifest import Manifest
+from deltasync.chunking import Chunk
+from deltasync.manifest import Manifest
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS versions (

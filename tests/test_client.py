@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from filesync.chunking import FixedSizeChunker, GearChunker
-from filesync.client import IntegrityError, SyncClient, SyncError
-from filesync.store import LocalChunkStore
+from deltasync.chunking import FixedSizeChunker, GearChunker
+from deltasync.client import IntegrityError, SyncClient, SyncError
+from deltasync.store import LocalChunkStore
 
 CHUNK = 1024
 
@@ -123,7 +123,7 @@ def test_restore_detects_corrupted_chunk_on_server(
     with pytest.raises(IntegrityError):
         client.restore("f", dest)
     assert not dest.exists()  # no half-written file left behind
-    assert not (tmp_path / "out.filesync-tmp").exists()
+    assert not (tmp_path / "out.deltasync-tmp").exists()
 
 
 def test_restore_unknown_file_raises(client: SyncClient, tmp_path: Path) -> None:

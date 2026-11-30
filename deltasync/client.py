@@ -16,9 +16,9 @@ from pathlib import Path
 
 import httpx
 
-from filesync.chunking import Chunker
-from filesync.hashes import sha256_hex
-from filesync.manifest import Manifest
+from deltasync.chunking import Chunker
+from deltasync.hashes import sha256_hex
+from deltasync.manifest import Manifest
 
 
 class SyncError(Exception):
@@ -124,7 +124,7 @@ class SyncClient:
         # Write to a temp file and rename at the end, so a failed restore
         # never leaves a half-written file at dest.
         dest = Path(dest)
-        tmp = dest.with_name(dest.name + ".filesync-tmp")
+        tmp = dest.with_name(dest.name + ".deltasync-tmp")
         try:
             with open(tmp, "wb") as f:
                 for c in manifest.chunks:

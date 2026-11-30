@@ -14,8 +14,8 @@ import statistics
 
 from common import MB, SIZES_MB, chunkers_for, random_file, running_server, scratch_dir, write_results
 
-from filesync.chunking import Chunker
-from filesync.client import SyncClient, SyncReport
+from deltasync.chunking import Chunker
+from deltasync.client import SyncClient, SyncReport
 
 EDIT_BYTES = 16
 

@@ -1,4 +1,4 @@
-# FileSync
+# DeltaSync
 
 A small Dropbox-style file sync service. Files are split into chunks, each
 chunk is stored once under its SHA-256 hash, and a sync uploads only the
@@ -26,15 +26,15 @@ project, not production software.
 
 | Module | Responsibility |
 |---|---|
-| `filesync/chunking.py` | `Chunker` interface; `FixedSizeChunker`; `GearChunker` (content-defined); `CppChunker` (runs the C++ binary) |
+| `deltasync/chunking.py` | `Chunker` interface; `FixedSizeChunker`; `GearChunker` (content-defined); `CppChunker` (runs the C++ binary) |
 | `cpp/chunker.cpp` | The same content-defined chunker in C++, run as a subprocess |
-| `filesync/hashes.py` | SHA-256 helpers shared by everything else |
-| `filesync/store.py` | `ChunkStore` interface (`has` / `put` / `get`); `LocalChunkStore` on disk; `GCSChunkStore` in a Google Cloud Storage bucket |
-| `filesync/manifest.py` | `Manifest`: a file version as an ordered, validated list of chunks |
-| `filesync/metadata.py` | SQLite: file versions and their manifests |
-| `filesync/server.py` | FastAPI endpoints |
-| `filesync/client.py` | `SyncClient`: sync a file or folder, restore a file |
-| `filesync/cli.py` | `serve`, `sync`, `restore` commands |
+| `deltasync/hashes.py` | SHA-256 helpers shared by everything else |
+| `deltasync/store.py` | `ChunkStore` interface (`has` / `put` / `get`); `LocalChunkStore` on disk; `GCSChunkStore` in a Google Cloud Storage bucket |
+| `deltasync/manifest.py` | `Manifest`: a file version as an ordered, validated list of chunks |
+| `deltasync/metadata.py` | SQLite: file versions and their manifests |
+| `deltasync/server.py` | FastAPI endpoints |
+| `deltasync/client.py` | `SyncClient`: sync a file or folder, restore a file |
+| `deltasync/cli.py` | `serve`, `sync`, `restore` commands |
 
 ## Design decisions and tradeoffs
 
@@ -271,7 +271,7 @@ Deduplication barely helped here. In a tar archive every file has a header
 with its modification time, every file's timestamp changes between releases,
 and the median file is ~5 KB, so almost every 1 MiB chunk contains a changed
 header. For comparison, the 10 original `.tgz` files total 270,916,875 bytes
-(25.9% of the `.tar` total); FileSync does not compress chunks. Smaller chunks
+(25.9% of the `.tar` total); DeltaSync does not compress chunks. Smaller chunks
 or syncing the source tree as individual files (which is what a sync client
 would do) should dedup much better, but neither has been benchmarked yet.
 
@@ -284,23 +284,23 @@ pip install -r requirements.txt
 make -C cpp                              # build the C++ chunker (needs OpenSSL + pkg-config)
 pytest                                   # run the tests (also builds the C++ chunker)
 
-python -m filesync.cli serve --data-dir data          # terminal 1
-python -m filesync.cli sync ./some_folder             # terminal 2
-python -m filesync.cli sync ./notes.txt --chunker fixed   # or cdc (default), cdc-cpp
-python -m filesync.cli restore notes.txt ./restored.txt
+python -m deltasync.cli serve --data-dir data          # terminal 1
+python -m deltasync.cli sync ./some_folder             # terminal 2
+python -m deltasync.cli sync ./notes.txt --chunker fixed   # or cdc (default), cdc-cpp
+python -m deltasync.cli restore notes.txt ./restored.txt
 
 # Google Cloud Storage backend, using a local emulator (no Google account needed)
-docker run -d --name filesync-fake-gcs -p 4443:4443 fsouza/fake-gcs-server -scheme http -port 4443
+docker run -d --name deltasync-fake-gcs -p 4443:4443 fsouza/fake-gcs-server -scheme http -port 4443
 export STORAGE_EMULATOR_HOST=http://localhost:4443
-curl -X POST -H 'Content-Type: application/json' -d '{"name":"filesync-demo"}' \
+curl -X POST -H 'Content-Type: application/json' -d '{"name":"deltasync-demo"}' \
      "$STORAGE_EMULATOR_HOST/storage/v1/b?project=demo"          # create a bucket
-python -m filesync.cli serve --store gcs --gcs-bucket filesync-demo --data-dir data
+python -m deltasync.cli serve --store gcs --gcs-bucket deltasync-demo --data-dir data
 # (the GCS tests run automatically when the emulator is up, and are skipped otherwise)
 
 # Real GCS with direct uploads: needs Application Default Credentials for a
 # service account with Storage Object Admin on the bucket, e.g.
 #   gcloud auth application-default login --impersonate-service-account=<sa-email>
-python -m filesync.cli serve --store gcs --gcs-bucket <bucket> --direct-uploads --data-dir data
+python -m deltasync.cli serve --store gcs --gcs-bucket <bucket> --direct-uploads --data-dir data
 
 python benchmarks/bench_chunker.py       # each writes benchmarks/results/<name>.json
 python benchmarks/bench_insertion.py

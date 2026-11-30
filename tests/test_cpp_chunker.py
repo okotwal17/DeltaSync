@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from filesync.chunking import DEFAULT_CPP_BINARY, CppChunker, GearChunker
+from deltasync.chunking import DEFAULT_CPP_BINARY, CppChunker, GearChunker
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MIN, AVG, MAX = 1024, 4096, 16384  # small sizes so the Python side stays fast

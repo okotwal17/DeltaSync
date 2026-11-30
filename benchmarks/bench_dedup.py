@@ -20,7 +20,7 @@ import shutil
 import httpx
 from common import DATA_DIR, running_server, scratch_dir, standard_chunkers, stored_bytes, write_results
 
-from filesync.client import SyncClient
+from deltasync.client import SyncClient
 
 VERSIONS = [f"3.12.{i}" for i in range(10)]  # 3.12.0 .. 3.12.9
 URL = "https://www.python.org/ftp/python/{v}/Python-{v}.tgz"
