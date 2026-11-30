@@ -3,18 +3,20 @@ from pathlib import Path
 import pytest
 
 from filesync.hashes import sha256_hex
-from filesync.store import ChunkNotFound, ChunkStore, LocalChunkStore
+from filesync.store import ChunkNotFound, ChunkStore, GCSChunkStore, LocalChunkStore
 
 DATA = b"hello chunk"
 HASH = sha256_hex(DATA)
 
 
-# Contract tests: every ChunkStore must pass these. When GCSChunkStore is
-# added, add "gcs" to params and it gets tested against the same rules.
-@pytest.fixture(params=["local"])
+# Contract tests: every ChunkStore must pass these. Each test below runs once
+# per backend in params; "gcs" uses the local GCS emulator (see conftest.py).
+@pytest.fixture(params=["local", "gcs"])
 def store(request: pytest.FixtureRequest, tmp_path: Path) -> ChunkStore:
     if request.param == "local":
         return LocalChunkStore(tmp_path / "chunks")
+    if request.param == "gcs":
+        return GCSChunkStore(request.getfixturevalue("gcs_bucket"))
     raise ValueError(request.param)
 
 

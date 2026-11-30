@@ -2,6 +2,8 @@
 
 sync_file:  chunk -> ask server which hashes are missing -> upload those
             chunks (re-read from disk by offset) -> commit the manifest.
+            Chunks go either through the server (PUT /chunks/{hash}) or, if
+            the server hands out signed URLs, straight to cloud storage.
 restore:    fetch manifest -> fetch each chunk -> verify its hash -> write.
 """
 
@@ -40,11 +42,16 @@ class SyncReport:
 
 
 class SyncClient:
-    def __init__(self, http: httpx.Client, chunker: Chunker) -> None:
+    def __init__(
+        self, http: httpx.Client, chunker: Chunker, storage_http: httpx.Client | None = None
+    ) -> None:
         # Taking an httpx.Client (instead of a URL) lets tests pass FastAPI's
         # TestClient, which talks to the app in-process with no real server.
         self.http = http
         self.chunker = chunker
+        # Separate client for direct uploads to cloud storage (signed URLs
+        # point at storage, not at our server).
+        self.storage_http = storage_http or httpx.Client(timeout=120)
 
     def sync_file(self, local_path: str | Path, remote_path: str) -> SyncReport:
         start = time.perf_counter()
@@ -55,7 +62,9 @@ class SyncClient:
         unique_hashes = list(dict.fromkeys(manifest.hashes))
         r = self.http.post("/chunks/missing", json={"hashes": unique_hashes})
         self._check(r)
-        missing = set(r.json()["missing"])
+        body = r.json()
+        missing = set(body["missing"])
+        uploads = body.get("uploads")  # signed URLs, if the server uses direct uploads
 
         # 2. Upload only those. A chunk repeated inside the file is sent once.
         bytes_uploaded = chunks_uploaded = 0
@@ -65,9 +74,15 @@ class SyncClient:
                     continue
                 f.seek(c.offset)
                 data = f.read(c.length)
-                # If the file changed since chunking, data won't match the
-                # hash and the server rejects it with 400 (caught by _check).
-                self._check(self.http.put(f"/chunks/{c.sha256}", content=data))
+                if uploads is None:
+                    # Through the server. If the file changed since chunking,
+                    # data won't match the hash and the server rejects it (400).
+                    self._check(self.http.put(f"/chunks/{c.sha256}", content=data))
+                else:
+                    # Straight to storage. A wrong upload is caught at commit,
+                    # when the server verifies pending chunks (409 missing).
+                    target = uploads[c.sha256]
+                    self._check(self.storage_http.put(target["url"], content=data, headers=target["headers"]))
                 missing.discard(c.sha256)
                 bytes_uploaded += len(data)
                 chunks_uploaded += 1

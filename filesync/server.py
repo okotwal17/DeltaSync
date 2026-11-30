@@ -2,7 +2,8 @@
 
 Endpoints:
     POST /chunks/missing            which of these hashes don't you have?
-    PUT  /chunks/{sha256}           upload one chunk (body = raw bytes)
+                                    (with direct uploads: also a signed upload URL for each)
+    PUT  /chunks/{sha256}           upload one chunk through the server (body = raw bytes)
     GET  /chunks/{sha256}           download one chunk
     PUT  /files/{path}/manifest     commit a new version of a file
     GET  /files/{path}/manifest     latest version's manifest
@@ -17,9 +18,7 @@ from filesync.chunking import Chunk
 from filesync.hashes import is_sha256_hex, sha256_hex
 from filesync.manifest import Manifest
 from filesync.metadata import MetadataDB
-from filesync.store import ChunkNotFound, ChunkStore
-
-MAX_CHUNK_SIZE = 16 * 1024 * 1024  # reject uploads above 16 MiB
+from filesync.store import MAX_CHUNK_SIZE, ChunkNotFound, ChunkStore, DirectUploadStore
 
 
 # Request/response shapes. FastAPI validates incoming JSON against these
@@ -28,8 +27,16 @@ class MissingRequest(BaseModel):
     hashes: list[str]
 
 
+class UploadTargetModel(BaseModel):
+    url: str
+    headers: dict[str, str]
+
+
 class MissingResponse(BaseModel):
     missing: list[str]
+    # Only with direct uploads: where to PUT each missing chunk. When absent,
+    # clients upload through PUT /chunks/{sha256} instead.
+    uploads: dict[str, UploadTargetModel] | None = None
 
 
 class ChunkModel(BaseModel):
@@ -59,16 +66,40 @@ def require_valid_hash(sha256: str) -> None:
         raise HTTPException(400, f"not a valid SHA-256 hex digest: {sha256!r}")
 
 
-def create_app(store: ChunkStore, db: MetadataDB) -> FastAPI:
-    """Build the app around a given store and database (tests pass temp ones)."""
+def create_app(
+    store: ChunkStore,
+    db: MetadataDB,
+    verify_uploads: bool = True,
+    direct_uploads: bool = False,
+) -> FastAPI:
+    """Build the app around a given store and database (tests pass temp ones).
+
+    verify_uploads=False skips the SHA-256 check on chunk upload. It exists
+    only so a benchmark can measure what the check costs; never turn it off
+    for real use.
+
+    direct_uploads=True hands clients signed URLs so chunk bytes go straight
+    to storage instead of through this server. Needs a DirectUploadStore. The
+    bytes are still verified: at manifest commit, before they become chunks.
+    """
+    if direct_uploads and not isinstance(store, DirectUploadStore):
+        raise ValueError(f"{type(store).__name__} does not support direct uploads")
     app = FastAPI(title="FileSync")
 
-    @app.post("/chunks/missing")
+    @app.post("/chunks/missing", response_model_exclude_none=True)
     def missing_chunks(req: MissingRequest) -> MissingResponse:
         for h in req.hashes:
             require_valid_hash(h)
         # dict.fromkeys removes duplicates while keeping the order.
-        return MissingResponse(missing=[h for h in dict.fromkeys(req.hashes) if not store.has(h)])
+        missing = [h for h in dict.fromkeys(req.hashes) if not store.has(h)]
+        if not direct_uploads:
+            return MissingResponse(missing=missing)
+        assert isinstance(store, DirectUploadStore)
+        uploads = {}
+        for h in missing:
+            target = store.upload_target(h)
+            uploads[h] = UploadTargetModel(url=target.url, headers=target.headers)
+        return MissingResponse(missing=missing, uploads=uploads)
 
     # async because reading the raw request body is an async operation.
     # The hashing and disk write below run on the event loop; for one 1 MiB
@@ -82,9 +113,10 @@ def create_app(store: ChunkStore, db: MetadataDB) -> FastAPI:
         # Never trust the client: the bytes must actually hash to the name.
         # Otherwise a buggy or malicious client could poison the store, and
         # since put() skips hashes it already has, the bad bytes would stay forever.
-        actual = sha256_hex(data)
-        if actual != sha256:
-            raise HTTPException(400, f"body hashes to {actual}, not {sha256}")
+        if verify_uploads:
+            actual = sha256_hex(data)
+            if actual != sha256:
+                raise HTTPException(400, f"body hashes to {actual}, not {sha256}")
         store.put(sha256, data)
         return {"sha256": sha256, "length": len(data)}
 
@@ -108,9 +140,14 @@ def create_app(store: ChunkStore, db: MetadataDB) -> FastAPI:
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
 
+        missing = [h for h in dict.fromkeys(manifest.hashes) if not store.has(h)]
+        if direct_uploads and missing:
+            # Chunks uploaded with signed URLs are still pending: verify their
+            # SHA-256 now and promote the valid ones to real chunks.
+            assert isinstance(store, DirectUploadStore)
+            missing = [h for h in missing if not store.promote_pending(h)]
         # A version may only point at chunks that really exist, so every
         # committed version can always be restored.
-        missing = [h for h in dict.fromkeys(manifest.hashes) if not store.has(h)]
         if missing:
             raise HTTPException(409, {"message": "manifest references missing chunks", "missing": missing})
 

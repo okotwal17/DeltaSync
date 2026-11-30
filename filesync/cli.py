@@ -34,10 +34,29 @@ def cmd_serve(args: argparse.Namespace) -> None:
 
     from filesync.metadata import MetadataDB
     from filesync.server import create_app
-    from filesync.store import LocalChunkStore
+    from filesync.store import ChunkStore, GCSChunkStore, LocalChunkStore
 
     data_dir = Path(args.data_dir)
-    app = create_app(LocalChunkStore(data_dir / "chunks"), MetadataDB(data_dir / "meta.db"))
+    store: ChunkStore
+    if args.store == "gcs":
+        from google.cloud import storage
+
+        # Credentials come from the environment (Application Default
+        # Credentials), or STORAGE_EMULATOR_HOST for the local emulator.
+        bucket = storage.Client().bucket(args.gcs_bucket)
+        # Fail fast if the bucket is missing or inaccessible. Listing (at most
+        # one) object only needs object permissions, so the service account
+        # can stay limited to Storage Object Admin on this one bucket.
+        next(iter(bucket.list_blobs(max_results=1)), None)
+        store = GCSChunkStore(bucket)
+    else:
+        store = LocalChunkStore(data_dir / "chunks")
+    app = create_app(
+        store,
+        MetadataDB(data_dir / "meta.db"),
+        verify_uploads=not args.unsafe_skip_verify,
+        direct_uploads=args.direct_uploads,
+    )
     uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
 
 
@@ -75,6 +94,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--port", type=int, default=8000)
     p.add_argument("--log-level", default="info")
+    p.add_argument("--store", choices=["local", "gcs"], default="local",
+                   help="where chunk bytes go (metadata is always SQLite in --data-dir)")
+    p.add_argument("--gcs-bucket", help="bucket name, required with --store gcs")
+    p.add_argument("--direct-uploads", action="store_true",
+                   help="with --store gcs: clients upload chunks straight to GCS via signed URLs")
+    p.add_argument(
+        "--unsafe-skip-verify",
+        action="store_true",
+        help="benchmarking only: accept chunks without checking their SHA-256",
+    )
     p.set_defaults(func=cmd_serve)
 
     p = sub.add_parser("sync", help="sync a file or folder to the server")
@@ -91,6 +120,10 @@ def main(argv: list[str] | None = None) -> None:
     p.set_defaults(func=cmd_restore)
 
     args = parser.parse_args(argv)
+    if getattr(args, "store", None) == "gcs" and not args.gcs_bucket:
+        parser.error("--gcs-bucket is required with --store gcs")
+    if getattr(args, "direct_uploads", False) and args.store != "gcs":
+        parser.error("--direct-uploads requires --store gcs")
     args.func(args)
 
 

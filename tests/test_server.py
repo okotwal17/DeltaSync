@@ -116,3 +116,17 @@ def test_metadata_survives_restart(tmp_path: Path) -> None:
     # A brand-new app on the same database file still knows about the file.
     fresh = TestClient(create_app(store, MetadataDB(db_path)))
     assert fresh.get("/files/f/manifest").json()["version"] == 1
+
+
+def test_verification_is_on_by_default_and_only_skippable_explicitly(tmp_path: Path) -> None:
+    store = LocalChunkStore(tmp_path / "chunks")
+    db = MetadataDB(tmp_path / "meta.db")
+    assert TestClient(create_app(store, db)).put(f"/chunks/{HA}", content=b"wrong").status_code == 400
+    unsafe = TestClient(create_app(store, db, verify_uploads=False))
+    assert unsafe.put(f"/chunks/{HA}", content=b"wrong").status_code == 201
+
+
+def test_metadata_db_creates_its_folder(tmp_path: Path) -> None:
+    # With a GCS store nothing else creates the data folder.
+    MetadataDB(tmp_path / "does" / "not" / "exist" / "meta.db")
+    assert (tmp_path / "does" / "not" / "exist" / "meta.db").exists()

@@ -43,6 +43,7 @@ CREATE TABLE IF NOT EXISTS version_chunks (
 
 class MetadataDB:
     def __init__(self, db_path: str | Path) -> None:
+        Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         self.db_path = str(db_path)
         with closing(self._connect()) as conn:
             conn.executescript(SCHEMA)
