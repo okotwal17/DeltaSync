@@ -19,3 +19,6 @@ FUTURE.md
 .DS_Store
 .vscode/
 .idea/
+
+# C++ build output
+cpp/build/

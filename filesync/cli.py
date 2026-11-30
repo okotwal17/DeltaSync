@@ -13,7 +13,7 @@ from pathlib import Path
 
 import httpx
 
-from filesync.chunking import Chunker, FixedSizeChunker, GearChunker
+from filesync.chunking import Chunker, CppChunker, FixedSizeChunker, GearChunker
 from filesync.client import SyncClient, SyncReport
 
 DEFAULT_SERVER = "http://127.0.0.1:8000"
@@ -24,6 +24,8 @@ def make_chunker(name: str) -> Chunker:
         return FixedSizeChunker()
     if name == "cdc":
         return GearChunker()
+    if name == "cdc-cpp":
+        return CppChunker()  # same chunks as "cdc", computed by cpp/chunker.cpp
     raise ValueError(f"unknown chunker: {name}")
 
 
@@ -79,7 +81,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("path")
     p.add_argument("--remote", help="remote name for a single file (default: its file name)")
     p.add_argument("--server", default=DEFAULT_SERVER)
-    p.add_argument("--chunker", choices=["fixed", "cdc"], default="cdc")
+    p.add_argument("--chunker", choices=["fixed", "cdc", "cdc-cpp"], default="cdc")
     p.set_defaults(func=cmd_sync)
 
     p = sub.add_parser("restore", help="download a file from the server")

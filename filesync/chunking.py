@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import mmap
 import os
+import subprocess
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import NamedTuple
@@ -150,4 +151,49 @@ class GearChunker(Chunker):
                 end = self.find_cut(data, start, size)
                 chunks.append(Chunk(start, end - start, sha256_hex(data[start:end])))
                 start = end
+        return chunks
+
+
+# ---------------------------------------------------------------------------
+# C++ content-defined chunker (same algorithm, run as a subprocess)
+# ---------------------------------------------------------------------------
+
+DEFAULT_CPP_BINARY = Path(__file__).resolve().parent.parent / "cpp" / "build" / "filesync_chunker"
+
+
+class CppChunker(Chunker):
+    """Runs cpp/chunker.cpp, which finds the same cut points as GearChunker.
+
+    The binary prints one "offset length sha256" line per chunk; this class
+    parses that into Chunk tuples. Build it with:  make -C cpp
+    """
+
+    def __init__(
+        self,
+        min_size: int = 256 * 1024,
+        avg_size: int = 1024 * 1024,
+        max_size: int = 4 * 1024 * 1024,
+        binary: str | Path = DEFAULT_CPP_BINARY,
+    ) -> None:
+        # Reuse GearChunker's validation so both accept exactly the same sizes.
+        GearChunker(min_size, avg_size, max_size)
+        self.min_size = min_size
+        self.avg_size = avg_size
+        self.max_size = max_size
+        self.binary = Path(binary)
+        if not self.binary.exists():
+            raise FileNotFoundError(f"C++ chunker not built: {self.binary} (run: make -C cpp)")
+
+    def chunk_file(self, path: str | Path) -> list[Chunk]:
+        result = subprocess.run(
+            [str(self.binary), str(path), str(self.min_size), str(self.avg_size), str(self.max_size)],
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"C++ chunker failed ({result.returncode}): {result.stderr.strip()}")
+        chunks = []
+        for line in result.stdout.splitlines():
+            offset, length, sha256 = line.split()
+            chunks.append(Chunk(int(offset), int(length), sha256))
         return chunks
