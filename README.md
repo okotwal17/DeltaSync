@@ -1,6 +1,6 @@
 # DeltaSync
 
-A small Dropbox-style file sync service. Files are split into chunks, each
+A small Dropbox/Google Drive-style file sync service. Files are split into chunks, each
 chunk is stored once under its SHA-256 hash, and a sync uploads only the
 chunks the server does not already have.
 
