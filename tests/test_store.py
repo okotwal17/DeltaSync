@@ -1,0 +1,74 @@
+from pathlib import Path
+
+import pytest
+
+from filesync.hashes import sha256_hex
+from filesync.store import ChunkNotFound, ChunkStore, LocalChunkStore
+
+DATA = b"hello chunk"
+HASH = sha256_hex(DATA)
+
+
+# Contract tests: every ChunkStore must pass these. When GCSChunkStore is
+# added, add "gcs" to params and it gets tested against the same rules.
+@pytest.fixture(params=["local"])
+def store(request: pytest.FixtureRequest, tmp_path: Path) -> ChunkStore:
+    if request.param == "local":
+        return LocalChunkStore(tmp_path / "chunks")
+    raise ValueError(request.param)
+
+
+def test_new_store_has_nothing(store: ChunkStore) -> None:
+    assert not store.has(HASH)
+
+
+def test_put_then_has_and_get(store: ChunkStore) -> None:
+    store.put(HASH, DATA)
+    assert store.has(HASH)
+    assert store.get(HASH) == DATA
+
+
+def test_get_missing_raises_chunk_not_found(store: ChunkStore) -> None:
+    with pytest.raises(ChunkNotFound):
+        store.get(HASH)
+
+
+def test_put_is_idempotent(store: ChunkStore) -> None:
+    store.put(HASH, DATA)
+    store.put(HASH, DATA)
+    assert store.get(HASH) == DATA
+
+
+@pytest.mark.parametrize(
+    "bad_hash",
+    ["", "abc", "../../etc/passwd", HASH.upper(), HASH + "0", "g" * 64],
+)
+def test_rejects_invalid_hashes(store: ChunkStore, bad_hash: str) -> None:
+    with pytest.raises(ValueError):
+        store.has(bad_hash)
+    with pytest.raises(ValueError):
+        store.put(bad_hash, DATA)
+    with pytest.raises(ValueError):
+        store.get(bad_hash)
+
+
+# LocalChunkStore-specific behavior.
+def test_local_store_uses_fan_out_layout(tmp_path: Path) -> None:
+    store = LocalChunkStore(tmp_path)
+    store.put(HASH, DATA)
+    assert (tmp_path / HASH[:2] / HASH).read_bytes() == DATA
+
+
+def test_local_store_leaves_no_temp_files(tmp_path: Path) -> None:
+    store = LocalChunkStore(tmp_path)
+    store.put(HASH, DATA)
+    assert list((tmp_path / HASH[:2]).iterdir()) == [tmp_path / HASH[:2] / HASH]
+
+
+def test_store_missing_a_method_cannot_be_created() -> None:
+    class Incomplete(ChunkStore):
+        def has(self, sha256: str) -> bool:
+            return False
+
+    with pytest.raises(TypeError):
+        Incomplete()  # type: ignore[abstract]

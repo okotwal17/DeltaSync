@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local runtime data (chunk stores, SQLite databases)
+data/
+*.db
+*.sqlite3
+
+# Large generated benchmark input files (results/*.json IS committed)
+benchmarks/data/
+
+# Private design notes
+FUTURE.md
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
