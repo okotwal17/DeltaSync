@@ -1,0 +1,96 @@
+"""Command line interface.
+
+    python -m filesync.cli serve   --data-dir data --port 8000
+    python -m filesync.cli sync    ./myfolder         --server http://127.0.0.1:8000
+    python -m filesync.cli sync    ./notes.txt        --remote notes.txt
+    python -m filesync.cli restore notes.txt ./out.txt
+"""
+
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import httpx
+
+from filesync.chunking import Chunker, FixedSizeChunker, GearChunker
+from filesync.client import SyncClient, SyncReport
+
+DEFAULT_SERVER = "http://127.0.0.1:8000"
+
+
+def make_chunker(name: str) -> Chunker:
+    if name == "fixed":
+        return FixedSizeChunker()
+    if name == "cdc":
+        return GearChunker()
+    raise ValueError(f"unknown chunker: {name}")
+
+
+def cmd_serve(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from filesync.metadata import MetadataDB
+    from filesync.server import create_app
+    from filesync.store import LocalChunkStore
+
+    data_dir = Path(args.data_dir)
+    app = create_app(LocalChunkStore(data_dir / "chunks"), MetadataDB(data_dir / "meta.db"))
+    uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
+
+
+def print_report(r: SyncReport) -> None:
+    status = f"v{r.version}" if r.created else f"v{r.version} (unchanged)"
+    print(
+        f"{r.remote_path}: {status}, uploaded {r.chunks_uploaded}/{r.chunks_total} chunks, "
+        f"{r.bytes_uploaded}/{r.file_size} bytes, {r.seconds:.3f}s"
+    )
+
+
+def cmd_sync(args: argparse.Namespace) -> None:
+    path = Path(args.path)
+    with httpx.Client(base_url=args.server, timeout=60) as http:
+        client = SyncClient(http, make_chunker(args.chunker))
+        if path.is_dir():
+            for report in client.sync_folder(path):
+                print_report(report)
+        else:
+            print_report(client.sync_file(path, args.remote or path.name))
+
+
+def cmd_restore(args: argparse.Namespace) -> None:
+    with httpx.Client(base_url=args.server, timeout=60) as http:
+        manifest = SyncClient(http, make_chunker("fixed")).restore(args.remote, args.dest)
+    print(f"restored {args.remote} -> {args.dest} ({manifest.size} bytes)")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="filesync")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("serve", help="run the server")
+    p.add_argument("--data-dir", default="data")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8000)
+    p.add_argument("--log-level", default="info")
+    p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser("sync", help="sync a file or folder to the server")
+    p.add_argument("path")
+    p.add_argument("--remote", help="remote name for a single file (default: its file name)")
+    p.add_argument("--server", default=DEFAULT_SERVER)
+    p.add_argument("--chunker", choices=["fixed", "cdc"], default="cdc")
+    p.set_defaults(func=cmd_sync)
+
+    p = sub.add_parser("restore", help="download a file from the server")
+    p.add_argument("remote")
+    p.add_argument("dest")
+    p.add_argument("--server", default=DEFAULT_SERVER)
+    p.set_defaults(func=cmd_restore)
+
+    args = parser.parse_args(argv)
+    args.func(args)
+
+
+if __name__ == "__main__":
+    main()
