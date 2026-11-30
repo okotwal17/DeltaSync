@@ -130,3 +130,12 @@ def test_metadata_db_creates_its_folder(tmp_path: Path) -> None:
     # With a GCS store nothing else creates the data folder.
     MetadataDB(tmp_path / "does" / "not" / "exist" / "meta.db")
     assert (tmp_path / "does" / "not" / "exist" / "meta.db").exists()
+
+
+def test_commit_rejects_lengths_that_do_not_match_stored_chunks(http: TestClient) -> None:
+    http.put(f"/chunks/{HA}", content=A)  # 4 bytes
+    lying = {"size": 10, "chunks": [{"offset": 0, "length": 10, "sha256": HA}]}
+    r = http.put("/files/f/manifest", json=lying)
+    assert r.status_code == 400
+    assert r.json()["detail"]["chunks"] == [HA]
+    assert http.get("/files/f/manifest").status_code == 404  # no version created

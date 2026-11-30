@@ -59,8 +59,9 @@ Manifests are stored as rows (one per chunk) rather than a JSON blob, so a
 future garbage collector can query which versions reference a chunk.
 
 **Commit the manifest last.** The server only accepts a manifest if every chunk
-it references exists (409 otherwise). An interrupted sync leaves some extra
-chunks but never a version that can't be restored.
+it references exists (409 otherwise) and has exactly the length the manifest
+claims (400 otherwise). An interrupted or buggy sync leaves some extra chunks
+but never a version that can't be restored.
 
 **Rolling hash vs SHA-256.** Content-defined chunking uses two hashes with
 different jobs. The Gear rolling hash is updated once per byte with a shift

@@ -32,8 +32,12 @@ class ChunkStore(ABC):
     """Interface every storage backend implements (local disk, Google Cloud Storage)."""
 
     @abstractmethod
+    def size(self, sha256: str) -> int | None:
+        """Size in bytes of the stored chunk, or None if it isn't stored."""
+
     def has(self, sha256: str) -> bool:
         """True if a chunk with this hash is stored."""
+        return self.size(sha256) is not None
 
     @abstractmethod
     def put(self, sha256: str, data: bytes) -> None:
@@ -103,8 +107,11 @@ class LocalChunkStore(ChunkStore):
         require_valid_hash(sha256)
         return self.root / sha256[:2] / sha256
 
-    def has(self, sha256: str) -> bool:
-        return self._path(sha256).exists()
+    def size(self, sha256: str) -> int | None:
+        try:
+            return self._path(sha256).stat().st_size
+        except FileNotFoundError:
+            return None
 
     def put(self, sha256: str, data: bytes) -> None:
         path = self._path(sha256)
@@ -165,8 +172,11 @@ class GCSChunkStore(ChunkStore, DirectUploadStore):
         require_valid_hash(sha256)
         return self.bucket.blob(self.prefix + sha256)
 
-    def has(self, sha256: str) -> bool:
-        return self._blob(sha256).exists()
+    def size(self, sha256: str) -> int | None:
+        # get_blob fetches the object's metadata (one request), or returns
+        # None if it doesn't exist. The metadata includes the size.
+        blob = self.bucket.get_blob(self._blob(sha256).name)
+        return None if blob is None else blob.size
 
     def put(self, sha256: str, data: bytes) -> None:
         # if_generation_match=0 means "only create this object if it doesn't

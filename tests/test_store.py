@@ -30,6 +30,12 @@ def test_put_then_has_and_get(store: ChunkStore) -> None:
     assert store.get(HASH) == DATA
 
 
+def test_size_is_none_until_stored_then_byte_length(store: ChunkStore) -> None:
+    assert store.size(HASH) is None
+    store.put(HASH, DATA)
+    assert store.size(HASH) == len(DATA)
+
+
 def test_get_missing_raises_chunk_not_found(store: ChunkStore) -> None:
     with pytest.raises(ChunkNotFound):
         store.get(HASH)
@@ -48,6 +54,8 @@ def test_put_is_idempotent(store: ChunkStore) -> None:
 def test_rejects_invalid_hashes(store: ChunkStore, bad_hash: str) -> None:
     with pytest.raises(ValueError):
         store.has(bad_hash)
+    with pytest.raises(ValueError):
+        store.size(bad_hash)
     with pytest.raises(ValueError):
         store.put(bad_hash, DATA)
     with pytest.raises(ValueError):
@@ -69,8 +77,8 @@ def test_local_store_leaves_no_temp_files(tmp_path: Path) -> None:
 
 def test_store_missing_a_method_cannot_be_created() -> None:
     class Incomplete(ChunkStore):
-        def has(self, sha256: str) -> bool:
-            return False
+        def size(self, sha256: str) -> int | None:
+            return None
 
     with pytest.raises(TypeError):
         Incomplete()  # type: ignore[abstract]

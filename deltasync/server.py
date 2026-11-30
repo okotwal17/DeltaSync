@@ -140,16 +140,24 @@ def create_app(
         except ValueError as e:
             raise HTTPException(400, str(e)) from None
 
-        missing = [h for h in dict.fromkeys(manifest.hashes) if not store.has(h)]
-        if direct_uploads and missing:
+        # Stored size of every referenced chunk (None = not stored).
+        sizes = {h: store.size(h) for h in dict.fromkeys(manifest.hashes)}
+        if direct_uploads:
             # Chunks uploaded with signed URLs are still pending: verify their
             # SHA-256 now and promote the valid ones to real chunks.
             assert isinstance(store, DirectUploadStore)
-            missing = [h for h in missing if not store.promote_pending(h)]
-        # A version may only point at chunks that really exist, so every
-        # committed version can always be restored.
+            for h, size in sizes.items():
+                if size is None and store.promote_pending(h):
+                    sizes[h] = store.size(h)
+
+        # A version may only point at chunks that really exist, with the
+        # lengths the manifest claims, so every committed version can be restored.
+        missing = [h for h, size in sizes.items() if size is None]
         if missing:
             raise HTTPException(409, {"message": "manifest references missing chunks", "missing": missing})
+        wrong = list(dict.fromkeys(c.sha256 for c in manifest.chunks if c.length != sizes[c.sha256]))
+        if wrong:
+            raise HTTPException(400, {"message": "chunk lengths don't match the stored chunks", "chunks": wrong})
 
         version, created = db.commit(path, manifest)
         return CommitResponse(path=path, version=version, created=created)
