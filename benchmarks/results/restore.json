@@ -1,0 +1,180 @@
+{
+  "benchmark": "restore",
+  "timestamp": "2026-11-30T08:30:55.738288+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 17.2,
+    "python": "3.11.13"
+  },
+  "conditions": {
+    "file_sizes_mb": [
+      1,
+      10,
+      100,
+      1000
+    ],
+    "file_content": "random bytes, seed = rep number",
+    "first_sync": "SyncClient.sync_file to an empty server (chunk + upload every chunk + commit)",
+    "restore": "SyncClient.restore (download + verify every chunk + write file), restored bytes checked equal to the source",
+    "network": "server on localhost (127.0.0.1), real HTTP via uvicorn; no bandwidth limit",
+    "mb_per_s": "file size / median seconds",
+    "reps": 3
+  },
+  "by_size_mb": {
+    "1": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "first_sync_seconds": [
+          0.011046624975278974,
+          0.011571417097002268,
+          0.010966792004182935
+        ],
+        "restore_seconds": [
+          0.002763959113508463,
+          0.0026199580170214176,
+          0.0025891668628901243
+        ],
+        "first_sync_mb_per_s": 90.52538691572136,
+        "restore_mb_per_s": 381.6855054558782
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "first_sync_seconds": [
+          0.01679029199294746,
+          0.015731916995719075,
+          0.016199874924495816
+        ],
+        "restore_seconds": [
+          0.004020167049020529,
+          0.0027369169984012842,
+          0.003841583151370287
+        ],
+        "first_sync_mb_per_s": 61.72887165245337,
+        "restore_mb_per_s": 260.309346588867
+      }
+    },
+    "10": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "first_sync_seconds": [
+          0.028278250014409423,
+          0.027482707984745502,
+          0.027851791819557548
+        ],
+        "restore_seconds": [
+          0.01455120905302465,
+          0.014717292040586472,
+          0.013428666163235903
+        ],
+        "first_sync_mb_per_s": 359.0433270787983,
+        "restore_mb_per_s": 687.2281171660699
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "first_sync_seconds": [
+          0.03763070795685053,
+          0.03557320893742144,
+          0.035880541894584894
+        ],
+        "restore_seconds": [
+          0.014954958111047745,
+          0.013339542085304856,
+          0.015641417121514678
+        ],
+        "first_sync_mb_per_s": 278.70259120889153,
+        "restore_mb_per_s": 668.6745576781425
+      }
+    },
+    "100": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "first_sync_seconds": [
+          0.1727087500039488,
+          0.17396395793184638,
+          0.17325366684235632
+        ],
+        "restore_seconds": [
+          0.11347591690719128,
+          0.11302979080937803,
+          0.11195337492972612
+        ],
+        "first_sync_mb_per_s": 577.1883609885734,
+        "restore_mb_per_s": 884.7225079682537
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "first_sync_seconds": [
+          0.21762800007127225,
+          0.22128829080611467,
+          0.2247371249832213
+        ],
+        "restore_seconds": [
+          0.11484233406372368,
+          0.11607445892877877,
+          0.12246670806780457
+        ],
+        "first_sync_mb_per_s": 451.89919283897683,
+        "restore_mb_per_s": 861.5159693430768
+      }
+    },
+    "1000": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "first_sync_seconds": [
+          1.6381235418375582,
+          1.6901137500535697,
+          1.6023660420905799
+        ],
+        "restore_seconds": [
+          1.682605791138485,
+          1.8754267918411642,
+          1.468989291926846
+        ],
+        "first_sync_mb_per_s": 610.4545685719493,
+        "restore_mb_per_s": 594.3162713848618
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "first_sync_seconds": [
+          2.06642504199408,
+          2.0932516248431057,
+          2.0388726249802858
+        ],
+        "restore_seconds": [
+          1.21381483389996,
+          1.1825948329642415,
+          1.1827314589172602
+        ],
+        "first_sync_mb_per_s": 483.92754621043974,
+        "restore_mb_per_s": 845.5004662812106
+      }
+    }
+  }
+}

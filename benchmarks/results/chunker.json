@@ -1,6 +1,6 @@
 {
   "benchmark": "chunker",
-  "timestamp": "2026-11-30T03:51:41.264614+00:00",
+  "timestamp": "2026-11-30T08:26:47.453366+00:00",
   "machine": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "machine": "arm64",
@@ -10,66 +10,232 @@
     "python": "3.11.13"
   },
   "conditions": {
-    "file_size_bytes": 100000000,
+    "file_sizes_mb": [
+      1,
+      10,
+      100,
+      1000
+    ],
     "file_content": "random bytes, seed 0",
     "measurement": "wall clock of chunk_file() (finding cut points + SHA-256 of each chunk), file in OS page cache (one warm-up run first). cdc_cpp includes starting the subprocess and parsing its output in Python.",
+    "cdc_python_limit": "cdc_python only run up to 100 MB (it takes ~50 s per pass at 1000 MB)",
     "cpp_build": "make -C cpp (-O2, Apple clang, OpenSSL libcrypto for SHA-256)",
     "reps": 3
   },
-  "results": {
-    "fixed": {
-      "chunker_params": {
-        "chunk_size": 1048576
+  "by_size_mb": {
+    "1": {
+      "chunkers": {
+        "fixed": {
+          "chunker_params": {
+            "chunk_size": 1048576
+          },
+          "seconds": [
+            0.00035212491638958454,
+            0.00035033305175602436,
+            0.00035079196095466614
+          ],
+          "median_seconds": 0.00035079196095466614,
+          "median_mb_per_s": 2850.6924653533692,
+          "chunks": 1
+        },
+        "cdc_python": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            0.03318716702051461,
+            0.029494125163182616,
+            0.029786499915644526
+          ],
+          "median_seconds": 0.029786499915644526,
+          "median_mb_per_s": 33.57225598281112,
+          "chunks": 2
+        },
+        "cdc_cpp": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            0.003670291043817997,
+            0.003610583022236824,
+            0.0034479170572012663
+          ],
+          "median_seconds": 0.003610583022236824,
+          "median_mb_per_s": 276.9635800759073,
+          "chunks": 2
+        }
       },
-      "seconds": [
-        0.03534429217688739,
-        0.03536162502132356,
-        0.0353815839625895
-      ],
-      "median_seconds": 0.03536162502132356,
-      "median_mb_per_s": 2827.924337179035,
-      "chunks": 96,
-      "mean_chunk_bytes": 1041666.6666666666
+      "cdc_cpp_identical_to_cdc_python": true,
+      "cdc_cpp_speedup_vs_cdc_python": 8.24977565456762
     },
-    "cdc_python": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
+    "10": {
+      "chunkers": {
+        "fixed": {
+          "chunker_params": {
+            "chunk_size": 1048576
+          },
+          "seconds": [
+            0.003265958046540618,
+            0.0033206248190253973,
+            0.0032746659126132727
+          ],
+          "median_seconds": 0.0032746659126132727,
+          "median_mb_per_s": 3053.7466315211764,
+          "chunks": 10
+        },
+        "cdc_python": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            0.42246749997138977,
+            0.41941587487235665,
+            0.4161407498177141
+          ],
+          "median_seconds": 0.41941587487235665,
+          "median_mb_per_s": 23.84268359666491,
+          "chunks": 13
+        },
+        "cdc_cpp": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            0.00925837503746152,
+            0.009213584009557962,
+            0.009035541908815503
+          ],
+          "median_seconds": 0.009213584009557962,
+          "median_mb_per_s": 1085.353971877418,
+          "chunks": 13
+        }
       },
-      "seconds": [
-        4.7344697918742895,
-        4.8531262499745935,
-        4.775368874892592
-      ],
-      "median_seconds": 4.775368874892592,
-      "median_mb_per_s": 20.940790673945415,
-      "chunks": 95,
-      "mean_chunk_bytes": 1052631.5789473683
+      "cdc_cpp_identical_to_cdc_python": true,
+      "cdc_cpp_speedup_vs_cdc_python": 45.52146856611544
     },
-    "cdc_cpp": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
+    "100": {
+      "chunkers": {
+        "fixed": {
+          "chunker_params": {
+            "chunk_size": 1048576
+          },
+          "seconds": [
+            0.03467591595835984,
+            0.03467016597278416,
+            0.03475233307108283
+          ],
+          "median_seconds": 0.03467591595835984,
+          "median_mb_per_s": 2883.845955794904,
+          "chunks": 96
+        },
+        "cdc_python": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            4.819153333082795,
+            4.907830624841154,
+            4.816333041060716
+          ],
+          "median_seconds": 4.819153333082795,
+          "median_mb_per_s": 20.750532943933194,
+          "chunks": 95
+        },
+        "cdc_cpp": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            0.07603604183532298,
+            0.07218329096212983,
+            0.07226741686463356
+          ],
+          "median_seconds": 0.07226741686463356,
+          "median_mb_per_s": 1383.749472979133,
+          "chunks": 95
+        }
       },
-      "seconds": [
-        0.0743427500128746,
-        0.07341208285652101,
-        0.07416012487374246
-      ],
-      "median_seconds": 0.07416012487374246,
-      "median_mb_per_s": 1348.4335439058375,
-      "chunks": 95,
-      "mean_chunk_bytes": 1052631.5789473683
+      "cdc_cpp_identical_to_cdc_python": true,
+      "cdc_cpp_speedup_vs_cdc_python": 66.6850088485895
+    },
+    "1000": {
+      "chunkers": {
+        "fixed": {
+          "chunker_params": {
+            "chunk_size": 1048576
+          },
+          "seconds": [
+            0.3665433330461383,
+            0.352905040839687,
+            0.35213304217904806
+          ],
+          "median_seconds": 0.352905040839687,
+          "median_mb_per_s": 2833.623451851646,
+          "chunks": 954
+        },
+        "cdc_cpp": {
+          "chunker_params": {
+            "min_size": 262144,
+            "avg_size": 1048576,
+            "max_size": 4194304
+          },
+          "seconds": [
+            0.6954486249014735,
+            0.6965620829723775,
+            0.6991404579021037
+          ],
+          "median_seconds": 0.6965620829723775,
+          "median_mb_per_s": 1435.6222143657158,
+          "chunks": 964
+        }
+      }
     }
   },
-  "cdc_cpp_vs_cdc_python": {
-    "speedup": 64.39267575429051,
-    "identical_chunks": true
+  "summary": {
+    "fixed": {
+      "mb_per_s_by_size": {
+        "1": 2850.6924653533692,
+        "10": 3053.7466315211764,
+        "100": 2883.845955794904,
+        "1000": 2833.623451851646
+      },
+      "min_mb_per_s": 2833.623451851646,
+      "max_mb_per_s": 3053.7466315211764
+    },
+    "cdc_python": {
+      "mb_per_s_by_size": {
+        "1": 33.57225598281112,
+        "10": 23.84268359666491,
+        "100": 20.750532943933194
+      },
+      "min_mb_per_s": 20.750532943933194,
+      "max_mb_per_s": 33.57225598281112
+    },
+    "cdc_cpp": {
+      "mb_per_s_by_size": {
+        "1": 276.9635800759073,
+        "10": 1085.353971877418,
+        "100": 1383.749472979133,
+        "1000": 1435.6222143657158
+      },
+      "min_mb_per_s": 276.9635800759073,
+      "max_mb_per_s": 1435.6222143657158
+    }
   },
   "cdc_cpp_startup": {
     "description": "chunk_file() on a 1-byte file, 20 runs",
-    "median_seconds": 0.0028123335214331746
+    "median_seconds": 0.002941312501206994
   }
 }

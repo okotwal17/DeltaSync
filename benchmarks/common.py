@@ -27,6 +27,22 @@ sys.path.insert(0, str(REPO_ROOT))  # so `import filesync` works when run as a s
 
 MB = 1_000_000  # all "MB" in results are decimal megabytes
 
+# File sizes every size-sweep benchmark runs at, so we can see whether a rate
+# (MB/s, bytes per edit) stays constant as the file grows.
+SIZES_MB = [1, 10, 100, 1000]
+# The pure-Python CDC chunker runs at ~21 MB/s, so 1000 MB would take ~50 s
+# per pass. It finds exactly the same chunks as the C++ one (see tests), so
+# above this size only its speed is unmeasured, not its chunking behavior.
+CDC_PYTHON_MAX_MB = 100
+
+
+def chunkers_for(size_bytes: int) -> dict[str, tuple[Any, dict[str, int]]]:
+    """standard_chunkers(), minus the pure-Python CDC chunker for large files."""
+    chunkers = standard_chunkers()
+    if size_bytes > CDC_PYTHON_MAX_MB * MB:
+        del chunkers["cdc_python"]
+    return chunkers
+
 
 def standard_chunkers() -> dict[str, tuple[Any, dict[str, int]]]:
     """The chunkers every benchmark compares: name -> (chunker, its parameters)."""
@@ -59,8 +75,18 @@ def machine_info() -> dict[str, Any]:
     }
 
 
+def random_bytes(size: int, seed: int) -> bytes:
+    """Deterministic random bytes, generated in 16 MB blocks.
+
+    (random.randbytes can't produce ~270 MB or more in a single call.)
+    """
+    rng = random.Random(seed)
+    block = 16 * MB
+    return b"".join(rng.randbytes(min(block, size - i)) for i in range(0, size, block))
+
+
 def random_file(path: Path, size: int, seed: int) -> bytes:
-    data = random.Random(seed).randbytes(size)
+    data = random_bytes(size, seed)
     path.write_bytes(data)
     return data
 
@@ -78,15 +104,45 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+def stored_bytes(data_dir: Path) -> int:
+    """Total size of all chunk files a server has stored under data_dir."""
+    return sum(p.stat().st_size for p in (data_dir / "chunks").rglob("*") if p.is_file())
+
+
+class ThrottledTransport(httpx.BaseTransport):
+    """Simulates a slower network on top of a real localhost connection.
+
+    After each real request completes, sleeps for one round trip plus the time
+    the request and response bodies would take at `mbit_per_s`. This models
+    bandwidth and latency only (no congestion, packet loss, or TCP slow start),
+    so results are labeled "simulated network" everywhere.
+    """
+
+    def __init__(self, mbit_per_s: float, rtt_ms: float) -> None:
+        self.inner = httpx.HTTPTransport()
+        self.bytes_per_s = mbit_per_s * 1_000_000 / 8
+        self.rtt_s = rtt_ms / 1000
+
+    def handle_request(self, request: httpx.Request) -> httpx.Response:
+        response = self.inner.handle_request(request)
+        response.read()
+        transferred = len(request.content) + len(response.content)
+        time.sleep(self.rtt_s + transferred / self.bytes_per_s)
+        return response
+
+    def close(self) -> None:
+        self.inner.close()
+
+
 @contextlib.contextmanager
-def running_server(data_dir: Path) -> Iterator[httpx.Client]:
+def running_server(data_dir: Path, verify_uploads: bool = True) -> Iterator[httpx.Client]:
     """Start a real uvicorn server in a subprocess; yield an HTTP client for it."""
     port = _free_port()
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "filesync.cli", "serve", "--data-dir", str(data_dir),
-         "--port", str(port), "--log-level", "warning"],
-        cwd=REPO_ROOT,
-    )
+    cmd = [sys.executable, "-m", "filesync.cli", "serve", "--data-dir", str(data_dir),
+           "--port", str(port), "--log-level", "warning"]
+    if not verify_uploads:
+        cmd.append("--unsafe-skip-verify")
+    proc = subprocess.Popen(cmd, cwd=REPO_ROOT)
     base = f"http://127.0.0.1:{port}"
     try:
         for _ in range(100):
@@ -97,7 +153,7 @@ def running_server(data_dir: Path) -> Iterator[httpx.Client]:
                 time.sleep(0.1)
         else:
             raise RuntimeError("server did not start")
-        with httpx.Client(base_url=base, timeout=120) as http:
+        with httpx.Client(base_url=base, timeout=600) as http:
             yield http
     finally:
         proc.terminate()

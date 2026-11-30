@@ -1,0 +1,57 @@
+{
+  "benchmark": "verify_cost",
+  "timestamp": "2026-11-30T08:32:16.875439+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 17.2,
+    "python": "3.11.13"
+  },
+  "conditions": {
+    "data": "random bytes split into 1 MiB chunks, uploaded with PUT /chunks/{hash} one at a time",
+    "network": "server on localhost (127.0.0.1), real HTTP via uvicorn",
+    "comparison": "server verifying SHA-256 of each upload (default) vs --unsafe-skip-verify",
+    "overhead_percent": "(median time with verification - without) / without",
+    "reps": 3
+  },
+  "by_size_mb": {
+    "100": {
+      "chunks": 96,
+      "seconds": {
+        "verify_on": [
+          0.1223653748165816,
+          0.11856208392418921,
+          0.11959295882843435
+        ],
+        "verify_off": [
+          0.09044766682200134,
+          0.09028699994087219,
+          0.08908795798197389
+        ]
+      },
+      "verify_on_mb_per_s": 836.1696288780512,
+      "verify_off_mb_per_s": 1107.579164946102,
+      "overhead_percent": 32.458669472630895
+    },
+    "1000": {
+      "chunks": 954,
+      "seconds": {
+        "verify_on": [
+          1.1836954581085593,
+          1.180332041811198,
+          1.1914616669528186
+        ],
+        "verify_off": [
+          0.8153752500656992,
+          0.8563844580203295,
+          0.8638632919173688
+        ]
+      },
+      "verify_on_mb_per_s": 844.8118924084677,
+      "verify_off_mb_per_s": 1167.6998462952738,
+      "overhead_percent": 38.220100449377824
+    }
+  }
+}

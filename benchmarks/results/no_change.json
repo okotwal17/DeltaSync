@@ -1,6 +1,6 @@
 {
   "benchmark": "no_change",
-  "timestamp": "2026-11-30T03:53:35.491047+00:00",
+  "timestamp": "2026-11-30T08:32:02.775190+00:00",
   "machine": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "machine": "arm64",
@@ -10,66 +10,147 @@
     "python": "3.11.13"
   },
   "conditions": {
-    "folder": "100 files x 1000000 bytes of random data",
+    "folders": "100 MB of random data as 100 x 1 MB, 10 x 10 MB, and 1 x 100 MB files",
     "network": "server on localhost (127.0.0.1), real HTTP via uvicorn",
     "client_cache": "none: every file is re-read and re-hashed on each sync",
+    "uploaded": "0 bytes in every timed run (asserted)",
     "reps": 3
   },
-  "results": {
-    "fixed": {
-      "chunker_params": {
-        "chunk_size": 1048576
+  "by_layout": {
+    "100x1MB": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "seconds": [
+          0.15949908294714987,
+          0.16913479194045067,
+          0.17816104111261666
+        ],
+        "median_seconds": 0.16913479194045067,
+        "mb_per_s": 591.2444083959273,
+        "ms_per_file": 1.6913479194045067
       },
-      "initial_sync_seconds": 0.33445629198104143,
-      "no_change_sync_seconds": [
-        0.15964779094792902,
-        0.1600895831361413,
-        0.17044645897112787
-      ],
-      "median_no_change_sync_seconds": 0.1600895831361413,
-      "bytes_uploaded_per_no_change_sync": [
-        0,
-        0,
-        0
-      ]
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "seconds": [
+          4.186064667068422,
+          4.148626042064279,
+          4.202686042059213
+        ],
+        "median_seconds": 4.186064667068422,
+        "mb_per_s": 23.888785280049635,
+        "ms_per_file": 41.86064667068422
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "seconds": [
+          0.551487083081156,
+          0.5396775410044938,
+          0.5654988749884069
+        ],
+        "median_seconds": 0.551487083081156,
+        "mb_per_s": 181.32790969699676,
+        "ms_per_file": 5.51487083081156
+      }
     },
-    "cdc_python": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
+    "10x10MB": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "seconds": [
+          0.05070845899172127,
+          0.04869504109956324,
+          0.04922908288426697
+        ],
+        "median_seconds": 0.04922908288426697,
+        "mb_per_s": 2031.319580644855,
+        "ms_per_file": 4.922908288426697
       },
-      "initial_sync_seconds": 4.651210666866973,
-      "no_change_sync_seconds": [
-        4.114966375054792,
-        3.9217636671382934,
-        4.048840541858226
-      ],
-      "median_no_change_sync_seconds": 4.048840541858226,
-      "bytes_uploaded_per_no_change_sync": [
-        0,
-        0,
-        0
-      ]
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "seconds": [
+          4.821044832933694,
+          4.8198017498943955,
+          4.8316131248138845
+        ],
+        "median_seconds": 4.821044832933694,
+        "mb_per_s": 20.742391631970815,
+        "ms_per_file": 482.1044832933694
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "seconds": [
+          0.12294004205614328,
+          0.1345191670116037,
+          0.12035216600634158
+        ],
+        "median_seconds": 0.12294004205614328,
+        "mb_per_s": 813.404634710738,
+        "ms_per_file": 12.294004205614328
+      }
     },
-    "cdc_cpp": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
+    "1x100MB": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "seconds": [
+          0.03771729185245931,
+          0.037323875119909644,
+          0.037349916994571686
+        ],
+        "median_seconds": 0.037349916994571686,
+        "mb_per_s": 2677.382121479244,
+        "ms_per_file": 37.349916994571686
       },
-      "initial_sync_seconds": 0.8251314160879701,
-      "no_change_sync_seconds": [
-        0.5481144168879837,
-        0.5350831248797476,
-        0.5686673331074417
-      ],
-      "median_no_change_sync_seconds": 0.5481144168879837,
-      "bytes_uploaded_per_no_change_sync": [
-        0,
-        0,
-        0
-      ]
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "seconds": [
+          4.938548167003319,
+          4.923652665922418,
+          4.91474674991332
+        ],
+        "median_seconds": 4.923652665922418,
+        "mb_per_s": 20.310124776290564,
+        "ms_per_file": 4923.652665922418
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "seconds": [
+          0.08084433292970061,
+          0.07896716706454754,
+          0.07897704187780619
+        ],
+        "median_seconds": 0.07897704187780619,
+        "mb_per_s": 1266.1907514176166,
+        "ms_per_file": 78.97704187780619
+      }
     }
   }
 }

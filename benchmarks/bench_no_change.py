@@ -1,10 +1,11 @@
 """Benchmark: sync a folder where nothing changed since the last sync.
 
-The client has no local cache of previous results, so it still re-reads and
-re-hashes every file; the server then reports nothing missing and every
-commit is a no-op. This measures that cost.
+The same 100 MB total is laid out three ways (100 x 1 MB, 10 x 10 MB,
+1 x 100 MB) to separate the per-byte cost (re-reading and re-hashing) from
+the per-file cost (HTTP requests, and process start for the C++ chunker).
+The client has no local cache, so it re-hashes every file on every sync.
 
-    python benchmarks/bench_no_change.py [--files 100] [--file-mb 1] [--reps 3]
+    python benchmarks/bench_no_change.py [--reps 3]
 """
 
 from __future__ import annotations
@@ -17,55 +18,56 @@ from common import MB, random_file, running_server, scratch_dir, standard_chunke
 
 from filesync.client import SyncClient
 
+LAYOUTS = [(100, 1), (10, 10), (1, 100)]  # (number of files, MB per file)
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--files", type=int, default=100)
-    ap.add_argument("--file-mb", type=int, default=1)
     ap.add_argument("--reps", type=int, default=3)
     args = ap.parse_args()
-    file_size = args.file_mb * MB
 
-    chunkers = standard_chunkers()
-    results = {}
-    for name, (chunker, params) in chunkers.items():
-        with scratch_dir() as tmp:
-            folder = tmp / "folder"
-            folder.mkdir()
-            for i in range(args.files):
-                random_file(folder / f"file_{i:04d}.bin", file_size, seed=i)
-            with running_server(tmp / "server") as http:
-                client = SyncClient(http, chunker)
-                start = time.perf_counter()
-                client.sync_folder(folder)
-                initial = time.perf_counter() - start
-
-                times, uploaded = [], []
-                for _ in range(args.reps):
-                    start = time.perf_counter()
-                    reports = client.sync_folder(folder)
-                    times.append(time.perf_counter() - start)
-                    uploaded.append(sum(r.bytes_uploaded for r in reports))
-                    assert not any(r.created for r in reports)
-        results[name] = {
-            "chunker_params": params,
-            "initial_sync_seconds": initial,
-            "no_change_sync_seconds": times,
-            "median_no_change_sync_seconds": statistics.median(times),
-            "bytes_uploaded_per_no_change_sync": uploaded,
-        }
-        print(f"[{name}] no-change sync median {statistics.median(times):.3f}s")
+    by_layout = {}
+    for n_files, file_mb in LAYOUTS:
+        key = f"{n_files}x{file_mb}MB"
+        rows = {}
+        for name, (chunker, params) in standard_chunkers().items():
+            with scratch_dir() as tmp:
+                folder = tmp / "folder"
+                folder.mkdir()
+                for i in range(n_files):
+                    random_file(folder / f"file_{i:04d}.bin", file_mb * MB, seed=i)
+                with running_server(tmp / "server") as http:
+                    client = SyncClient(http, chunker)
+                    client.sync_folder(folder)
+                    times = []
+                    for _ in range(args.reps):
+                        start = time.perf_counter()
+                        reports = client.sync_folder(folder)
+                        times.append(time.perf_counter() - start)
+                        assert sum(r.bytes_uploaded for r in reports) == 0
+                        assert not any(r.created for r in reports)
+            median = statistics.median(times)
+            rows[name] = {
+                "chunker_params": params,
+                "seconds": times,
+                "median_seconds": median,
+                "mb_per_s": n_files * file_mb / median,
+                "ms_per_file": 1000 * median / n_files,
+            }
+            print(f"[{key}] {name}: {median:.3f}s ({rows[name]['mb_per_s']:.0f} MB/s)")
+        by_layout[key] = rows
 
     write_results(
         "no_change",
         {
             "conditions": {
-                "folder": f"{args.files} files x {file_size} bytes of random data",
+                "folders": "100 MB of random data as 100 x 1 MB, 10 x 10 MB, and 1 x 100 MB files",
                 "network": "server on localhost (127.0.0.1), real HTTP via uvicorn",
                 "client_cache": "none: every file is re-read and re-hashed on each sync",
+                "uploaded": "0 bytes in every timed run (asserted)",
                 "reps": args.reps,
             },
-            "results": results,
+            "by_layout": by_layout,
         },
     )
 

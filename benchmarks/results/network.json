@@ -1,0 +1,68 @@
+{
+  "benchmark": "network",
+  "timestamp": "2026-11-30T08:33:36.056844+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 17.2,
+    "python": "3.11.13"
+  },
+  "conditions": {
+    "network": "SIMULATED: real localhost HTTP plus, per request, a sleep of one round trip + (request + response bytes) / bandwidth (ThrottledTransport in benchmarks/common.py). No congestion, loss, or TCP slow start is modeled.",
+    "links": [
+      {
+        "mbit_per_s": 20,
+        "rtt_ms": 20
+      },
+      {
+        "mbit_per_s": 100,
+        "rtt_ms": 20
+      }
+    ],
+    "file_sizes_mb": [
+      10,
+      100
+    ],
+    "file_content": "random bytes, seed 0",
+    "edit": "flip 16 bytes in place at the middle of the file",
+    "chunker": "cdc_cpp (min 256 KiB, avg 1 MiB, max 4 MiB)",
+    "baseline": "full upload of the edited file to an empty server over the same simulated link",
+    "reps": 1
+  },
+  "by_link": {
+    "20Mbit_20ms": {
+      "10": {
+        "incremental_seconds": 0.6233063749969006,
+        "incremental_bytes_uploaded": 1331381,
+        "full_reupload_seconds": 4.469581166980788,
+        "full_reupload_bytes_uploaded": 10000000,
+        "time_speedup": 7.170761195893454
+      },
+      "100": {
+        "incremental_seconds": 0.2999312081374228,
+        "incremental_bytes_uploaded": 348236,
+        "full_reupload_seconds": 43.04843766707927,
+        "full_reupload_bytes_uploaded": 100000000,
+        "time_speedup": 143.52770401723348
+      }
+    },
+    "100Mbit_20ms": {
+      "10": {
+        "incremental_seconds": 0.19612720888108015,
+        "incremental_bytes_uploaded": 1331381,
+        "full_reupload_seconds": 1.232720416970551,
+        "full_reupload_bytes_uploaded": 10000000,
+        "time_speedup": 6.285310559423701
+      },
+      "100": {
+        "incremental_seconds": 0.17591483402065933,
+        "incremental_bytes_uploaded": 348236,
+        "full_reupload_seconds": 10.951649999944493,
+        "full_reupload_bytes_uploaded": 100000000,
+        "time_speedup": 62.25540933437335
+      }
+    }
+  }
+}

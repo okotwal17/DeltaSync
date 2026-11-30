@@ -1,9 +1,10 @@
-"""Benchmark: sync a large file, make a small in-place edit, sync again.
+"""Benchmark: sync a file, make a small in-place edit, sync again. Across file sizes.
 
 Compares the second (incremental) sync against a full re-upload of the edited
-file to an empty server, using the same client code. Run for each chunker.
+file to an empty server, using the same client code. The number expected to
+stay constant across sizes is the bytes uploaded per edit (about one chunk).
 
-    python benchmarks/bench_edit_sync.py [--size-mb 100] [--reps 3]
+    python benchmarks/bench_edit_sync.py [--reps 3]
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import argparse
 import statistics
 
-from common import MB, random_file, running_server, scratch_dir, standard_chunkers, write_results
+from common import MB, SIZES_MB, chunkers_for, random_file, running_server, scratch_dir, write_results
 
 from filesync.chunking import Chunker
 from filesync.client import SyncClient, SyncReport
@@ -35,72 +36,68 @@ def run_one(chunker: Chunker, size: int, seed: int) -> dict:
 
         with running_server(tmp / "server") as http:
             client = SyncClient(http, chunker)
-            initial = client.sync_file(path, "big.bin")
+            client.sync_file(path, "big.bin")
 
-            # Small in-place edit: overwrite EDIT_BYTES in the middle of the file.
+            # Small in-place edit: flip EDIT_BYTES bytes in the middle of the file.
             mid = size // 2
             data[mid : mid + EDIT_BYTES] = bytes(b ^ 0xFF for b in data[mid : mid + EDIT_BYTES])
             path.write_bytes(data)
             incremental = client.sync_file(path, "big.bin")
+        del data
 
         # Baseline: the same edited file uploaded in full to an empty server.
         with running_server(tmp / "server_full") as http:
             full = SyncClient(http, chunker).sync_file(path, "big.bin")
 
-    return {
-        "seed": seed,
-        "initial_sync": report_dict(initial),
-        "incremental_sync": report_dict(incremental),
-        "full_reupload": report_dict(full),
-    }
+    return {"seed": seed, "incremental_sync": report_dict(incremental), "full_reupload": report_dict(full)}
 
 
 def summarize(runs: list[dict], size: int) -> dict:
     inc = statistics.median(r["incremental_sync"]["seconds"] for r in runs)
     full = statistics.median(r["full_reupload"]["seconds"] for r in runs)
     inc_bytes = statistics.median(r["incremental_sync"]["bytes_uploaded"] for r in runs)
-    full_bytes = statistics.median(r["full_reupload"]["bytes_uploaded"] for r in runs)
     return {
         "median_incremental_seconds": inc,
         "median_full_reupload_seconds": full,
         "time_speedup": full / inc,
-        "median_incremental_bytes": inc_bytes,
-        "median_full_reupload_bytes": full_bytes,
-        "bytes_reduction": full_bytes / inc_bytes if inc_bytes else None,
+        "median_bytes_uploaded_per_edit": inc_bytes,
+        "bytes_reduction": size / inc_bytes,
         "incremental_percent_of_file": 100 * inc_bytes / size,
     }
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--size-mb", type=int, default=100)
+    ap.add_argument("--sizes-mb", type=int, nargs="+", default=SIZES_MB)
     ap.add_argument("--reps", type=int, default=3)
     args = ap.parse_args()
-    size = args.size_mb * MB
 
-    chunkers = standard_chunkers()
-    results = {}
-    for name, (chunker, params) in chunkers.items():
-        runs = []
-        for rep in range(args.reps):
-            print(f"[{name}] rep {rep + 1}/{args.reps}")
-            runs.append(run_one(chunker, size, seed=rep))
-        results[name] = {"chunker_params": params, "summary": summarize(runs, size), "runs": runs}
-        print(f"[{name}] {results[name]['summary']}")
+    by_size = {}
+    for size_mb in args.sizes_mb:
+        size = size_mb * MB
+        rows = {}
+        for name, (chunker, params) in chunkers_for(size).items():
+            runs = [run_one(chunker, size, seed=rep) for rep in range(args.reps)]
+            rows[name] = {"chunker_params": params, "summary": summarize(runs, size), "runs": runs}
+            s = rows[name]["summary"]
+            print(f"[{size_mb} MB] {name}: {s['median_bytes_uploaded_per_edit']:.0f} B/edit, "
+                  f"{s['time_speedup']:.2f}x time")
+        by_size[str(size_mb)] = rows
 
     write_results(
         "edit_sync",
         {
             "conditions": {
-                "file_size_bytes": size,
-                "file_content": "random bytes (random.Random(seed).randbytes)",
-                "edit": f"overwrite {EDIT_BYTES} bytes in place at the middle of the file",
+                "file_sizes_mb": args.sizes_mb,
+                "file_content": "random bytes (benchmarks/common.py random_bytes), seed = rep number",
+                "edit": f"flip {EDIT_BYTES} bytes in place at the middle of the file",
                 "baseline": "full re-upload of the edited file to an empty server, same client code",
                 "network": "server on localhost (127.0.0.1), real HTTP via uvicorn; no bandwidth limit",
                 "timing": "wall clock of SyncClient.sync_file: chunking + hashing + HTTP + commit",
+                "cdc_python_limit": "cdc_python only run up to 100 MB",
                 "reps": args.reps,
             },
-            "results": results,
+            "by_size_mb": by_size,
         },
     )
 

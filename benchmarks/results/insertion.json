@@ -1,6 +1,6 @@
 {
   "benchmark": "insertion",
-  "timestamp": "2026-11-30T03:52:18.665061+00:00",
+  "timestamp": "2026-11-30T08:28:09.642194+00:00",
   "machine": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "machine": "arm64",
@@ -10,122 +10,462 @@
     "python": "3.11.13"
   },
   "conditions": {
-    "file_size_bytes": 100000000,
-    "file_content": "random bytes (random.Random(seed).randbytes)",
+    "file_sizes_mb": [
+      1,
+      10,
+      100,
+      1000
+    ],
+    "file_content": "random bytes (benchmarks/common.py random_bytes, 16 MB blocks of random.Random(seed).randbytes)",
     "edit": "insert 6 bytes at offset 1000",
-    "measurement": "bytes uploaded by the second sync / size of the edited file",
+    "measurement": "bytes uploaded by the second sync (and as % of the edited file's size)",
     "seeds": [
       0,
       1,
       2
-    ]
+    ],
+    "cdc_python_limit": "cdc_python only run up to 100 MB"
   },
-  "results": {
-    "fixed": {
-      "chunker_params": {
-        "chunk_size": 1048576
+  "by_size_mb": {
+    "1": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "mean_bytes_uploaded": 1000006,
+        "min_bytes_uploaded": 1000006,
+        "max_bytes_uploaded": 1000006,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 100.0,
+        "percent_reuploaded_min": 100.0,
+        "percent_reuploaded_max": 100.0,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 1000006,
+            "chunks_uploaded": 1,
+            "chunks_total": 1,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 1,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 1000006,
+            "chunks_uploaded": 1,
+            "chunks_total": 1,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 2,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 1000006,
+            "chunks_uploaded": 1,
+            "chunks_total": 1,
+            "percent_reuploaded": 100.0
+          }
+        ]
       },
-      "percent_reuploaded_min": 100.0,
-      "percent_reuploaded_max": 100.0,
-      "percent_reuploaded_mean": 100.0,
-      "runs": [
-        {
-          "seed": 0,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 100000006,
-          "chunks_uploaded": 96,
-          "chunks_total": 96,
-          "percent_reuploaded": 100.0
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
         },
-        {
-          "seed": 1,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 100000006,
-          "chunks_uploaded": 96,
-          "chunks_total": 96,
-          "percent_reuploaded": 100.0
+        "mean_bytes_uploaded": 575065,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 1000006,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 57.50615496307022,
+        "percent_reuploaded_min": 33.09180144919131,
+        "percent_reuploaded_max": 100.0,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 2,
+            "percent_reuploaded": 39.42666344001936
+          },
+          {
+            "seed": 1,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 1000006,
+            "chunks_uploaded": 1,
+            "chunks_total": 1,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 2,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 3,
+            "percent_reuploaded": 33.09180144919131
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
         },
-        {
-          "seed": 2,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 100000006,
-          "chunks_uploaded": 96,
-          "chunks_total": 96,
-          "percent_reuploaded": 100.0
-        }
-      ]
+        "mean_bytes_uploaded": 575065,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 1000006,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 57.50615496307022,
+        "percent_reuploaded_min": 33.09180144919131,
+        "percent_reuploaded_max": 100.0,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 2,
+            "percent_reuploaded": 39.42666344001936
+          },
+          {
+            "seed": 1,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 1000006,
+            "chunks_uploaded": 1,
+            "chunks_total": 1,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 2,
+            "new_file_size": 1000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 3,
+            "percent_reuploaded": 33.09180144919131
+          }
+        ]
+      }
     },
-    "cdc_python": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
+    "10": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "mean_bytes_uploaded": 10000006,
+        "min_bytes_uploaded": 10000006,
+        "max_bytes_uploaded": 10000006,
+        "mean_chunks_uploaded": 10,
+        "percent_reuploaded_mean": 100.0,
+        "percent_reuploaded_min": 100.0,
+        "percent_reuploaded_max": 100.0,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 10000006,
+            "chunks_uploaded": 10,
+            "chunks_total": 10,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 1,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 10000006,
+            "chunks_uploaded": 10,
+            "chunks_total": 10,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 2,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 10000006,
+            "chunks_uploaded": 10,
+            "chunks_total": 10,
+            "percent_reuploaded": 100.0
+          }
+        ]
       },
-      "percent_reuploaded_min": 0.3309199801448012,
-      "percent_reuploaded_max": 2.2710238637385682,
-      "percent_reuploaded_mean": 0.9987376067424103,
-      "runs": [
-        {
-          "seed": 0,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 394269,
-          "chunks_uploaded": 1,
-          "chunks_total": 95,
-          "percent_reuploaded": 0.39426897634386143
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
         },
-        {
-          "seed": 1,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 2271024,
-          "chunks_uploaded": 1,
-          "chunks_total": 97,
-          "percent_reuploaded": 2.2710238637385682
+        "mean_bytes_uploaded": 998737.6666666666,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 2271024,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 9.987370674244263,
+        "percent_reuploaded_min": 3.309198014481191,
+        "percent_reuploaded_max": 22.710226373864177,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 13,
+            "percent_reuploaded": 3.9426876343874193
+          },
+          {
+            "seed": 1,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 2271024,
+            "chunks_uploaded": 1,
+            "chunks_total": 9,
+            "percent_reuploaded": 22.710226373864177
+          },
+          {
+            "seed": 2,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 14,
+            "percent_reuploaded": 3.309198014481191
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
         },
-        {
-          "seed": 2,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 330920,
-          "chunks_uploaded": 1,
-          "chunks_total": 108,
-          "percent_reuploaded": 0.3309199801448012
-        }
-      ]
+        "mean_bytes_uploaded": 998737.6666666666,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 2271024,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 9.987370674244263,
+        "percent_reuploaded_min": 3.309198014481191,
+        "percent_reuploaded_max": 22.710226373864177,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 13,
+            "percent_reuploaded": 3.9426876343874193
+          },
+          {
+            "seed": 1,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 2271024,
+            "chunks_uploaded": 1,
+            "chunks_total": 9,
+            "percent_reuploaded": 22.710226373864177
+          },
+          {
+            "seed": 2,
+            "new_file_size": 10000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 14,
+            "percent_reuploaded": 3.309198014481191
+          }
+        ]
+      }
     },
-    "cdc_cpp": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
+    "100": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "mean_bytes_uploaded": 100000006,
+        "min_bytes_uploaded": 100000006,
+        "max_bytes_uploaded": 100000006,
+        "mean_chunks_uploaded": 96,
+        "percent_reuploaded_mean": 100.0,
+        "percent_reuploaded_min": 100.0,
+        "percent_reuploaded_max": 100.0,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 100000006,
+            "chunks_uploaded": 96,
+            "chunks_total": 96,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 1,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 100000006,
+            "chunks_uploaded": 96,
+            "chunks_total": 96,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 2,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 100000006,
+            "chunks_uploaded": 96,
+            "chunks_total": 96,
+            "percent_reuploaded": 100.0
+          }
+        ]
       },
-      "percent_reuploaded_min": 0.3309199801448012,
-      "percent_reuploaded_max": 2.2710238637385682,
-      "percent_reuploaded_mean": 0.9987376067424103,
-      "runs": [
-        {
-          "seed": 0,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 394269,
-          "chunks_uploaded": 1,
-          "chunks_total": 95,
-          "percent_reuploaded": 0.39426897634386143
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
         },
-        {
-          "seed": 1,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 2271024,
-          "chunks_uploaded": 1,
-          "chunks_total": 97,
-          "percent_reuploaded": 2.2710238637385682
+        "mean_bytes_uploaded": 998737.6666666666,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 2271024,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 0.9987376067424103,
+        "percent_reuploaded_min": 0.3309199801448012,
+        "percent_reuploaded_max": 2.2710238637385682,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 95,
+            "percent_reuploaded": 0.39426897634386143
+          },
+          {
+            "seed": 1,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 2271024,
+            "chunks_uploaded": 1,
+            "chunks_total": 97,
+            "percent_reuploaded": 2.2710238637385682
+          },
+          {
+            "seed": 2,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 108,
+            "percent_reuploaded": 0.3309199801448012
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
         },
-        {
-          "seed": 2,
-          "new_file_size": 100000006,
-          "bytes_uploaded": 330920,
-          "chunks_uploaded": 1,
-          "chunks_total": 108,
-          "percent_reuploaded": 0.3309199801448012
-        }
-      ]
+        "mean_bytes_uploaded": 998737.6666666666,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 2271024,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 0.9987376067424103,
+        "percent_reuploaded_min": 0.3309199801448012,
+        "percent_reuploaded_max": 2.2710238637385682,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 95,
+            "percent_reuploaded": 0.39426897634386143
+          },
+          {
+            "seed": 1,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 2271024,
+            "chunks_uploaded": 1,
+            "chunks_total": 97,
+            "percent_reuploaded": 2.2710238637385682
+          },
+          {
+            "seed": 2,
+            "new_file_size": 100000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 108,
+            "percent_reuploaded": 0.3309199801448012
+          }
+        ]
+      }
+    },
+    "1000": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "mean_bytes_uploaded": 1000000006,
+        "min_bytes_uploaded": 1000000006,
+        "max_bytes_uploaded": 1000000006,
+        "mean_chunks_uploaded": 954,
+        "percent_reuploaded_mean": 100.0,
+        "percent_reuploaded_min": 100.0,
+        "percent_reuploaded_max": 100.0,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 1000000006,
+            "bytes_uploaded": 1000000006,
+            "chunks_uploaded": 954,
+            "chunks_total": 954,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 1,
+            "new_file_size": 1000000006,
+            "bytes_uploaded": 1000000006,
+            "chunks_uploaded": 954,
+            "chunks_total": 954,
+            "percent_reuploaded": 100.0
+          },
+          {
+            "seed": 2,
+            "new_file_size": 1000000006,
+            "bytes_uploaded": 1000000006,
+            "chunks_uploaded": 954,
+            "chunks_total": 954,
+            "percent_reuploaded": 100.0
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "mean_bytes_uploaded": 998737.6666666666,
+        "min_bytes_uploaded": 330920,
+        "max_bytes_uploaded": 2271024,
+        "mean_chunks_uploaded": 1,
+        "percent_reuploaded_mean": 0.09987376606742407,
+        "percent_reuploaded_min": 0.033091999801448,
+        "percent_reuploaded_max": 0.2271023986373856,
+        "runs": [
+          {
+            "seed": 0,
+            "new_file_size": 1000000006,
+            "bytes_uploaded": 394269,
+            "chunks_uploaded": 1,
+            "chunks_total": 964,
+            "percent_reuploaded": 0.0394268997634386
+          },
+          {
+            "seed": 1,
+            "new_file_size": 1000000006,
+            "bytes_uploaded": 2271024,
+            "chunks_uploaded": 1,
+            "chunks_total": 959,
+            "percent_reuploaded": 0.2271023986373856
+          },
+          {
+            "seed": 2,
+            "new_file_size": 1000000006,
+            "bytes_uploaded": 330920,
+            "chunks_uploaded": 1,
+            "chunks_total": 947,
+            "percent_reuploaded": 0.033091999801448
+          }
+        ]
+      }
     }
   }
 }

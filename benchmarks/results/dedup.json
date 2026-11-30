@@ -1,0 +1,239 @@
+{
+  "benchmark": "dedup",
+  "timestamp": "2026-11-30T08:32:30.886716+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 17.2,
+    "python": "3.11.13"
+  },
+  "conditions": {
+    "data": "CPython 3.12.0-3.12.9 source tarballs from python.org, gzip-decompressed to .tar, synced in order as versions of one file",
+    "logical_bytes": "sum of the 10 .tar sizes",
+    "stored_bytes": "total size of chunk files on the server after all 10 syncs",
+    "compressed_baseline_bytes": "sum of the 10 .tgz sizes (storing each release compressed, no dedup)",
+    "note": "the server does not compress chunks"
+  },
+  "files": [
+    {
+      "version": "3.12.0",
+      "url": "https://www.python.org/ftp/python/3.12.0/Python-3.12.0.tgz",
+      "tgz_sha256": "51412956d24a1ef7c97f1cb5f70e185c13e3de1f50d131c0aac6338080687afb",
+      "tgz_bytes": 27195214,
+      "tar_bytes": 103454720
+    },
+    {
+      "version": "3.12.1",
+      "url": "https://www.python.org/ftp/python/3.12.1/Python-3.12.1.tgz",
+      "tgz_sha256": "d01ec6a33bc10009b09c17da95cc2759af5a580a7316b3a446eb4190e13f97b2",
+      "tgz_bytes": 27053241,
+      "tar_bytes": 103936000
+    },
+    {
+      "version": "3.12.2",
+      "url": "https://www.python.org/ftp/python/3.12.2/Python-3.12.2.tgz",
+      "tgz_sha256": "a7c4f6a9dc423d8c328003254ab0c9338b83037bd787d680826a5bf84308116e",
+      "tgz_bytes": 27116462,
+      "tar_bytes": 104222720
+    },
+    {
+      "version": "3.12.3",
+      "url": "https://www.python.org/ftp/python/3.12.3/Python-3.12.3.tgz",
+      "tgz_sha256": "a6b9459f45a6ebbbc1af44f5762623fa355a0c87208ed417628b379d762dddb0",
+      "tgz_bytes": 27159482,
+      "tar_bytes": 104478720
+    },
+    {
+      "version": "3.12.4",
+      "url": "https://www.python.org/ftp/python/3.12.4/Python-3.12.4.tgz",
+      "tgz_sha256": "01b3c1c082196f3b33168d344a9c85fb07bfe0e7ecfe77fee4443420d1ce2ad9",
+      "tgz_bytes": 27211305,
+      "tar_bytes": 104693760
+    },
+    {
+      "version": "3.12.5",
+      "url": "https://www.python.org/ftp/python/3.12.5/Python-3.12.5.tgz",
+      "tgz_sha256": "38dc4e2c261d49c661196066edbfb70fdb16be4a79cc8220c224dfeb5636d405",
+      "tgz_bytes": 26978998,
+      "tar_bytes": 104591360
+    },
+    {
+      "version": "3.12.6",
+      "url": "https://www.python.org/ftp/python/3.12.6/Python-3.12.6.tgz",
+      "tgz_sha256": "85a4c1be906d20e5c5a69f2466b00da769c221d6a684acfd3a514dbf5bf10a66",
+      "tgz_bytes": 27009716,
+      "tar_bytes": 104714240
+    },
+    {
+      "version": "3.12.7",
+      "url": "https://www.python.org/ftp/python/3.12.7/Python-3.12.7.tgz",
+      "tgz_sha256": "73ac8fe780227bf371add8373c3079f42a0dc62deff8d612cd15a618082ab623",
+      "tgz_bytes": 27016272,
+      "tar_bytes": 104734720
+    },
+    {
+      "version": "3.12.8",
+      "url": "https://www.python.org/ftp/python/3.12.8/Python-3.12.8.tgz",
+      "tgz_sha256": "5978435c479a376648cb02854df3b892ace9ed7d32b1fead652712bee9d03a45",
+      "tgz_bytes": 27078774,
+      "tar_bytes": 105000960
+    },
+    {
+      "version": "3.12.9",
+      "url": "https://www.python.org/ftp/python/3.12.9/Python-3.12.9.tgz",
+      "tgz_sha256": "45313e4c5f0e8acdec9580161d565cf5fea578e3eabf25df7cc6355bf4afa1ee",
+      "tgz_bytes": 27097411,
+      "tar_bytes": 105154560
+    }
+  ],
+  "logical_bytes": 1044981760,
+  "compressed_baseline_bytes": 270916875,
+  "results": {
+    "fixed": {
+      "chunker_params": {
+        "chunk_size": 1048576
+      },
+      "stored_bytes": 1044981760,
+      "stored_percent_of_logical": 100.0,
+      "dedup_ratio": 1.0,
+      "later_versions_mean_percent_uploaded": 100.0,
+      "per_version": [
+        {
+          "version": "3.12.0",
+          "tar_bytes": 103454720,
+          "bytes_uploaded": 103454720,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.1",
+          "tar_bytes": 103936000,
+          "bytes_uploaded": 103936000,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.2",
+          "tar_bytes": 104222720,
+          "bytes_uploaded": 104222720,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.3",
+          "tar_bytes": 104478720,
+          "bytes_uploaded": 104478720,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.4",
+          "tar_bytes": 104693760,
+          "bytes_uploaded": 104693760,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.5",
+          "tar_bytes": 104591360,
+          "bytes_uploaded": 104591360,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.6",
+          "tar_bytes": 104714240,
+          "bytes_uploaded": 104714240,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.7",
+          "tar_bytes": 104734720,
+          "bytes_uploaded": 104734720,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.8",
+          "tar_bytes": 105000960,
+          "bytes_uploaded": 105000960,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.9",
+          "tar_bytes": 105154560,
+          "bytes_uploaded": 105154560,
+          "percent_uploaded": 100.0
+        }
+      ]
+    },
+    "cdc_cpp": {
+      "chunker_params": {
+        "min_size": 262144,
+        "avg_size": 1048576,
+        "max_size": 4194304
+      },
+      "stored_bytes": 1000826233,
+      "stored_percent_of_logical": 95.77451696381763,
+      "dedup_ratio": 1.0441190743648303,
+      "later_versions_mean_percent_uploaded": 95.30920534831118,
+      "per_version": [
+        {
+          "version": "3.12.0",
+          "tar_bytes": 103454720,
+          "bytes_uploaded": 103454720,
+          "percent_uploaded": 100.0
+        },
+        {
+          "version": "3.12.1",
+          "tar_bytes": 103936000,
+          "bytes_uploaded": 98649821,
+          "percent_uploaded": 94.91400573429803
+        },
+        {
+          "version": "3.12.2",
+          "tar_bytes": 104222720,
+          "bytes_uploaded": 99118473,
+          "percent_uploaded": 95.10255825217381
+        },
+        {
+          "version": "3.12.3",
+          "tar_bytes": 104478720,
+          "bytes_uploaded": 98767878,
+          "percent_uploaded": 94.53396634261982
+        },
+        {
+          "version": "3.12.4",
+          "tar_bytes": 104693760,
+          "bytes_uploaded": 99878464,
+          "percent_uploaded": 95.40058929968701
+        },
+        {
+          "version": "3.12.5",
+          "tar_bytes": 104591360,
+          "bytes_uploaded": 99486144,
+          "percent_uploaded": 95.11889318582338
+        },
+        {
+          "version": "3.12.6",
+          "tar_bytes": 104714240,
+          "bytes_uploaded": 99609024,
+          "percent_uploaded": 95.12462106395462
+        },
+        {
+          "version": "3.12.7",
+          "tar_bytes": 104734720,
+          "bytes_uploaded": 100526019,
+          "percent_uploaded": 95.98156084247898
+        },
+        {
+          "version": "3.12.8",
+          "tar_bytes": 105000960,
+          "bytes_uploaded": 100792259,
+          "percent_uploaded": 95.99174998019066
+        },
+        {
+          "version": "3.12.9",
+          "tar_bytes": 105154560,
+          "bytes_uploaded": 100543431,
+          "percent_uploaded": 95.61490343357436
+        }
+      ]
+    }
+  }
+}

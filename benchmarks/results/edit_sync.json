@@ -1,6 +1,6 @@
 {
   "benchmark": "edit_sync",
-  "timestamp": "2026-11-30T03:53:13.692442+00:00",
+  "timestamp": "2026-11-30T08:30:08.026168+00:00",
   "machine": {
     "platform": "macOS-26.5.2-arm64-arm-64bit",
     "machine": "arm64",
@@ -10,255 +10,702 @@
     "python": "3.11.13"
   },
   "conditions": {
-    "file_size_bytes": 100000000,
-    "file_content": "random bytes (random.Random(seed).randbytes)",
-    "edit": "overwrite 16 bytes in place at the middle of the file",
+    "file_sizes_mb": [
+      1,
+      10,
+      100,
+      1000
+    ],
+    "file_content": "random bytes (benchmarks/common.py random_bytes), seed = rep number",
+    "edit": "flip 16 bytes in place at the middle of the file",
     "baseline": "full re-upload of the edited file to an empty server, same client code",
     "network": "server on localhost (127.0.0.1), real HTTP via uvicorn; no bandwidth limit",
     "timing": "wall clock of SyncClient.sync_file: chunking + hashing + HTTP + commit",
+    "cdc_python_limit": "cdc_python only run up to 100 MB",
     "reps": 3
   },
-  "results": {
-    "fixed": {
-      "chunker_params": {
-        "chunk_size": 1048576
-      },
-      "summary": {
-        "median_incremental_seconds": 0.04028504202142358,
-        "median_full_reupload_seconds": 0.18155841599218547,
-        "time_speedup": 4.506844398862306,
-        "median_incremental_bytes": 1048576,
-        "median_full_reupload_bytes": 100000000,
-        "bytes_reduction": 95.367431640625,
-        "incremental_percent_of_file": 1.048576
-      },
-      "runs": [
-        {
-          "seed": 0,
-          "initial_sync": {
-            "seconds": 0.18188229179941118,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 96,
-            "chunks_total": 96
-          },
-          "incremental_sync": {
-            "seconds": 0.04075387492775917,
-            "bytes_uploaded": 1048576,
-            "chunks_uploaded": 1,
-            "chunks_total": 96
-          },
-          "full_reupload": {
-            "seconds": 0.18155841599218547,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 96,
-            "chunks_total": 96
-          }
+  "by_size_mb": {
+    "1": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
         },
-        {
-          "seed": 1,
-          "initial_sync": {
-            "seconds": 0.17915795790031552,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 96,
-            "chunks_total": 96
-          },
-          "incremental_sync": {
-            "seconds": 0.04028504202142358,
-            "bytes_uploaded": 1048576,
-            "chunks_uploaded": 1,
-            "chunks_total": 96
-          },
-          "full_reupload": {
-            "seconds": 0.17928200005553663,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 96,
-            "chunks_total": 96
-          }
+        "summary": {
+          "median_incremental_seconds": 0.0037577501498162746,
+          "median_full_reupload_seconds": 0.010697584133595228,
+          "time_speedup": 2.8468055903392777,
+          "median_bytes_uploaded_per_edit": 1000000,
+          "bytes_reduction": 1.0,
+          "incremental_percent_of_file": 100.0
         },
-        {
-          "seed": 2,
-          "initial_sync": {
-            "seconds": 0.17623204202391207,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 96,
-            "chunks_total": 96
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.004057875135913491,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            },
+            "full_reupload": {
+              "seconds": 0.01295841601677239,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            }
           },
-          "incremental_sync": {
-            "seconds": 0.04021149990148842,
-            "bytes_uploaded": 1048576,
-            "chunks_uploaded": 1,
-            "chunks_total": 96
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.0036666670348495245,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            },
+            "full_reupload": {
+              "seconds": 0.010697584133595228,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            }
           },
-          "full_reupload": {
-            "seconds": 0.19307837495580316,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 96,
-            "chunks_total": 96
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.0037577501498162746,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            },
+            "full_reupload": {
+              "seconds": 0.01063091610558331,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            }
           }
-        }
-      ]
+        ]
+      },
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 0.03822091710753739,
+          "median_full_reupload_seconds": 0.049640166107565165,
+          "time_speedup": 1.298769623133293,
+          "median_bytes_uploaded_per_edit": 605737,
+          "bytes_reduction": 1.6508814881706086,
+          "incremental_percent_of_file": 60.5737
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.03822091710753739,
+              "bytes_uploaded": 605737,
+              "chunks_uploaded": 1,
+              "chunks_total": 2
+            },
+            "full_reupload": {
+              "seconds": 0.049640166107565165,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 2,
+              "chunks_total": 2
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.05594350001774728,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            },
+            "full_reupload": {
+              "seconds": 0.06640695896930993,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.02230687509290874,
+              "bytes_uploaded": 264042,
+              "chunks_uploaded": 1,
+              "chunks_total": 3
+            },
+            "full_reupload": {
+              "seconds": 0.033598124980926514,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 3,
+              "chunks_total": 3
+            }
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 0.008085333043709397,
+          "median_full_reupload_seconds": 0.016142415814101696,
+          "time_speedup": 1.9965059852000682,
+          "median_bytes_uploaded_per_edit": 605737,
+          "bytes_reduction": 1.6508814881706086,
+          "incremental_percent_of_file": 60.5737
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.008085333043709397,
+              "bytes_uploaded": 605737,
+              "chunks_uploaded": 1,
+              "chunks_total": 2
+            },
+            "full_reupload": {
+              "seconds": 0.016142415814101696,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 2,
+              "chunks_total": 2
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.00856787501834333,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            },
+            "full_reupload": {
+              "seconds": 0.015101292170584202,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 1,
+              "chunks_total": 1
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.007213791832327843,
+              "bytes_uploaded": 264042,
+              "chunks_uploaded": 1,
+              "chunks_total": 3
+            },
+            "full_reupload": {
+              "seconds": 0.01735258405096829,
+              "bytes_uploaded": 1000000,
+              "chunks_uploaded": 3,
+              "chunks_total": 3
+            }
+          }
+        ]
+      }
     },
-    "cdc_python": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
-      },
-      "summary": {
-        "median_incremental_seconds": 4.640832999954,
-        "median_full_reupload_seconds": 4.962913000024855,
-        "time_speedup": 1.0694013337851302,
-        "median_incremental_bytes": 1149461,
-        "median_full_reupload_bytes": 100000000,
-        "bytes_reduction": 86.9972969939824,
-        "incremental_percent_of_file": 1.149461
-      },
-      "runs": [
-        {
-          "seed": 0,
-          "initial_sync": {
-            "seconds": 5.008548500016332,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 95,
-            "chunks_total": 95
-          },
-          "incremental_sync": {
-            "seconds": 4.850187750067562,
-            "bytes_uploaded": 348236,
-            "chunks_uploaded": 1,
-            "chunks_total": 95
-          },
-          "full_reupload": {
-            "seconds": 4.998578709084541,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 95,
-            "chunks_total": 95
-          }
+    "10": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
         },
-        {
-          "seed": 1,
-          "initial_sync": {
-            "seconds": 5.140884458087385,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 97,
-            "chunks_total": 97
-          },
-          "incremental_sync": {
-            "seconds": 4.319339291891083,
-            "bytes_uploaded": 4194304,
-            "chunks_uploaded": 1,
-            "chunks_total": 97
-          },
-          "full_reupload": {
-            "seconds": 4.962913000024855,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 97,
-            "chunks_total": 97
-          }
+        "summary": {
+          "median_incremental_seconds": 0.007527167210355401,
+          "median_full_reupload_seconds": 0.027755333110690117,
+          "time_speedup": 3.6873543970839497,
+          "median_bytes_uploaded_per_edit": 1048576,
+          "bytes_reduction": 9.5367431640625,
+          "incremental_percent_of_file": 10.48576
         },
-        {
-          "seed": 2,
-          "initial_sync": {
-            "seconds": 4.7975334578659385,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 108,
-            "chunks_total": 108
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.007117291912436485,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 10
+            },
+            "full_reupload": {
+              "seconds": 0.027349915821105242,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 10,
+              "chunks_total": 10
+            }
           },
-          "incremental_sync": {
-            "seconds": 4.640832999954,
-            "bytes_uploaded": 1149461,
-            "chunks_uploaded": 1,
-            "chunks_total": 108
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.007527167210355401,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 10
+            },
+            "full_reupload": {
+              "seconds": 0.027825749944895506,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 10,
+              "chunks_total": 10
+            }
           },
-          "full_reupload": {
-            "seconds": 4.766029540915042,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 108,
-            "chunks_total": 108
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.007858082884922624,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 10
+            },
+            "full_reupload": {
+              "seconds": 0.027755333110690117,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 10,
+              "chunks_total": 10
+            }
           }
-        }
-      ]
+        ]
+      },
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 0.43867695797234774,
+          "median_full_reupload_seconds": 0.46014787489548326,
+          "time_speedup": 1.048944710983632,
+          "median_bytes_uploaded_per_edit": 1232807,
+          "bytes_reduction": 8.111569775317628,
+          "incremental_percent_of_file": 12.32807
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.43867695797234774,
+              "bytes_uploaded": 1331381,
+              "chunks_uploaded": 1,
+              "chunks_total": 13
+            },
+            "full_reupload": {
+              "seconds": 0.46014787489548326,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 13,
+              "chunks_total": 13
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.5080882080364972,
+              "bytes_uploaded": 1063532,
+              "chunks_uploaded": 1,
+              "chunks_total": 9
+            },
+            "full_reupload": {
+              "seconds": 0.5314919168595225,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 9,
+              "chunks_total": 9
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.4312287501525134,
+              "bytes_uploaded": 1232807,
+              "chunks_uploaded": 1,
+              "chunks_total": 14
+            },
+            "full_reupload": {
+              "seconds": 0.456356791080907,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 14,
+              "chunks_total": 14
+            }
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 0.015284833032637835,
+          "median_full_reupload_seconds": 0.03775179199874401,
+          "time_speedup": 2.4698857958168263,
+          "median_bytes_uploaded_per_edit": 1232807,
+          "bytes_reduction": 8.111569775317628,
+          "incremental_percent_of_file": 12.32807
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.015284833032637835,
+              "bytes_uploaded": 1331381,
+              "chunks_uploaded": 1,
+              "chunks_total": 13
+            },
+            "full_reupload": {
+              "seconds": 0.03775179199874401,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 13,
+              "chunks_total": 13
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.015285791829228401,
+              "bytes_uploaded": 1063532,
+              "chunks_uploaded": 1,
+              "chunks_total": 9
+            },
+            "full_reupload": {
+              "seconds": 0.035725292051211,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 9,
+              "chunks_total": 9
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.014911167090758681,
+              "bytes_uploaded": 1232807,
+              "chunks_uploaded": 1,
+              "chunks_total": 14
+            },
+            "full_reupload": {
+              "seconds": 0.03797454200685024,
+              "bytes_uploaded": 10000000,
+              "chunks_uploaded": 14,
+              "chunks_total": 14
+            }
+          }
+        ]
+      }
     },
-    "cdc_cpp": {
-      "chunker_params": {
-        "min_size": 262144,
-        "avg_size": 1048576,
-        "max_size": 4194304
-      },
-      "summary": {
-        "median_incremental_seconds": 0.08320229197852314,
-        "median_full_reupload_seconds": 0.22694425005465746,
-        "time_speedup": 2.7276201731706884,
-        "median_incremental_bytes": 1149461,
-        "median_full_reupload_bytes": 100000000,
-        "bytes_reduction": 86.9972969939824,
-        "incremental_percent_of_file": 1.149461
-      },
-      "runs": [
-        {
-          "seed": 0,
-          "initial_sync": {
-            "seconds": 0.22570179193280637,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 95,
-            "chunks_total": 95
-          },
-          "incremental_sync": {
-            "seconds": 0.08320229197852314,
-            "bytes_uploaded": 348236,
-            "chunks_uploaded": 1,
-            "chunks_total": 95
-          },
-          "full_reupload": {
-            "seconds": 0.23005212494172156,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 95,
-            "chunks_total": 95
-          }
+    "100": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
         },
-        {
-          "seed": 1,
-          "initial_sync": {
-            "seconds": 0.2297437081579119,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 97,
-            "chunks_total": 97
-          },
-          "incremental_sync": {
-            "seconds": 0.08583249989897013,
-            "bytes_uploaded": 4194304,
-            "chunks_uploaded": 1,
-            "chunks_total": 97
-          },
-          "full_reupload": {
-            "seconds": 0.22236787504516542,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 97,
-            "chunks_total": 97
-          }
+        "summary": {
+          "median_incremental_seconds": 0.039516250137239695,
+          "median_full_reupload_seconds": 0.17990616685710847,
+          "time_speedup": 4.552713535122778,
+          "median_bytes_uploaded_per_edit": 1048576,
+          "bytes_reduction": 95.367431640625,
+          "incremental_percent_of_file": 1.048576
         },
-        {
-          "seed": 2,
-          "initial_sync": {
-            "seconds": 0.22757650003768504,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 108,
-            "chunks_total": 108
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.039516250137239695,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 96
+            },
+            "full_reupload": {
+              "seconds": 0.1739897090010345,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 96,
+              "chunks_total": 96
+            }
           },
-          "incremental_sync": {
-            "seconds": 0.08093879092484713,
-            "bytes_uploaded": 1149461,
-            "chunks_uploaded": 1,
-            "chunks_total": 108
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.03950587520375848,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 96
+            },
+            "full_reupload": {
+              "seconds": 0.19091341691091657,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 96,
+              "chunks_total": 96
+            }
           },
-          "full_reupload": {
-            "seconds": 0.22694425005465746,
-            "bytes_uploaded": 100000000,
-            "chunks_uploaded": 108,
-            "chunks_total": 108
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.04020695807412267,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 96
+            },
+            "full_reupload": {
+              "seconds": 0.17990616685710847,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 96,
+              "chunks_total": 96
+            }
           }
-        }
-      ]
+        ]
+      },
+      "cdc_python": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 4.893510832916945,
+          "median_full_reupload_seconds": 5.026487540919334,
+          "time_speedup": 1.0271740908608806,
+          "median_bytes_uploaded_per_edit": 1149461,
+          "bytes_reduction": 86.9972969939824,
+          "incremental_percent_of_file": 1.149461
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 4.967581290984526,
+              "bytes_uploaded": 348236,
+              "chunks_uploaded": 1,
+              "chunks_total": 95
+            },
+            "full_reupload": {
+              "seconds": 5.026487540919334,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 95,
+              "chunks_total": 95
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 4.893510832916945,
+              "bytes_uploaded": 4194304,
+              "chunks_uploaded": 1,
+              "chunks_total": 97
+            },
+            "full_reupload": {
+              "seconds": 4.997732375049964,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 97,
+              "chunks_total": 97
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 4.649583749938756,
+              "bytes_uploaded": 1149461,
+              "chunks_uploaded": 1,
+              "chunks_total": 108
+            },
+            "full_reupload": {
+              "seconds": 5.242798208026215,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 108,
+              "chunks_total": 108
+            }
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 0.08317645802162588,
+          "median_full_reupload_seconds": 0.2183148330077529,
+          "time_speedup": 2.6247190395026325,
+          "median_bytes_uploaded_per_edit": 1149461,
+          "bytes_reduction": 86.9972969939824,
+          "incremental_percent_of_file": 1.149461
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.08317645802162588,
+              "bytes_uploaded": 348236,
+              "chunks_uploaded": 1,
+              "chunks_total": 95
+            },
+            "full_reupload": {
+              "seconds": 0.21816216711886227,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 95,
+              "chunks_total": 95
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.0856336250435561,
+              "bytes_uploaded": 4194304,
+              "chunks_uploaded": 1,
+              "chunks_total": 97
+            },
+            "full_reupload": {
+              "seconds": 0.2183148330077529,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 97,
+              "chunks_total": 97
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.0827127501834184,
+              "bytes_uploaded": 1149461,
+              "chunks_uploaded": 1,
+              "chunks_total": 108
+            },
+            "full_reupload": {
+              "seconds": 0.2257860410027206,
+              "bytes_uploaded": 100000000,
+              "chunks_uploaded": 108,
+              "chunks_total": 108
+            }
+          }
+        ]
+      }
+    },
+    "1000": {
+      "fixed": {
+        "chunker_params": {
+          "chunk_size": 1048576
+        },
+        "summary": {
+          "median_incremental_seconds": 0.36761941597796977,
+          "median_full_reupload_seconds": 1.6147024580277503,
+          "time_speedup": 4.392320938033682,
+          "median_bytes_uploaded_per_edit": 1048576,
+          "bytes_reduction": 953.67431640625,
+          "incremental_percent_of_file": 0.1048576
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.36761941597796977,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 954
+            },
+            "full_reupload": {
+              "seconds": 1.6147024580277503,
+              "bytes_uploaded": 1000000000,
+              "chunks_uploaded": 954,
+              "chunks_total": 954
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.38500925013795495,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 954
+            },
+            "full_reupload": {
+              "seconds": 1.6219286660198122,
+              "bytes_uploaded": 1000000000,
+              "chunks_uploaded": 954,
+              "chunks_total": 954
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.36625900003127754,
+              "bytes_uploaded": 1048576,
+              "chunks_uploaded": 1,
+              "chunks_total": 954
+            },
+            "full_reupload": {
+              "seconds": 1.5987845831550658,
+              "bytes_uploaded": 1000000000,
+              "chunks_uploaded": 954,
+              "chunks_total": 954
+            }
+          }
+        ]
+      },
+      "cdc_cpp": {
+        "chunker_params": {
+          "min_size": 262144,
+          "avg_size": 1048576,
+          "max_size": 4194304
+        },
+        "summary": {
+          "median_incremental_seconds": 0.7638533329591155,
+          "median_full_reupload_seconds": 2.027886041905731,
+          "time_speedup": 2.6548107528049125,
+          "median_bytes_uploaded_per_edit": 668816,
+          "bytes_reduction": 1495.1795411593025,
+          "incremental_percent_of_file": 0.0668816
+        },
+        "runs": [
+          {
+            "seed": 0,
+            "incremental_sync": {
+              "seconds": 0.7563084589783102,
+              "bytes_uploaded": 668816,
+              "chunks_uploaded": 1,
+              "chunks_total": 964
+            },
+            "full_reupload": {
+              "seconds": 2.0063433330506086,
+              "bytes_uploaded": 1000000000,
+              "chunks_uploaded": 964,
+              "chunks_total": 964
+            }
+          },
+          {
+            "seed": 1,
+            "incremental_sync": {
+              "seconds": 0.7638533329591155,
+              "bytes_uploaded": 964177,
+              "chunks_uploaded": 1,
+              "chunks_total": 959
+            },
+            "full_reupload": {
+              "seconds": 2.0748930419795215,
+              "bytes_uploaded": 1000000000,
+              "chunks_uploaded": 959,
+              "chunks_total": 959
+            }
+          },
+          {
+            "seed": 2,
+            "incremental_sync": {
+              "seconds": 0.7648319581057876,
+              "bytes_uploaded": 288173,
+              "chunks_uploaded": 1,
+              "chunks_total": 947
+            },
+            "full_reupload": {
+              "seconds": 2.027886041905731,
+              "bytes_uploaded": 1000000000,
+              "chunks_uploaded": 947,
+              "chunks_total": 947
+            }
+          }
+        ]
+      }
     }
   }
 }
