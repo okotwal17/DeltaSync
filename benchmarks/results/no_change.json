@@ -1,0 +1,56 @@
+{
+  "benchmark": "no_change",
+  "timestamp": "2026-11-30T03:44:02.585316+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 17.2,
+    "python": "3.11.13"
+  },
+  "conditions": {
+    "folder": "100 files x 1000000 bytes of random data",
+    "network": "server on localhost (127.0.0.1), real HTTP via uvicorn",
+    "client_cache": "none: every file is re-read and re-hashed on each sync",
+    "reps": 3
+  },
+  "results": {
+    "fixed": {
+      "chunker_params": {
+        "chunk_size": 1048576
+      },
+      "initial_sync_seconds": 0.3417915420141071,
+      "no_change_sync_seconds": [
+        0.16047266591340303,
+        0.16014016699045897,
+        0.16963779111392796
+      ],
+      "median_no_change_sync_seconds": 0.16047266591340303,
+      "bytes_uploaded_per_no_change_sync": [
+        0,
+        0,
+        0
+      ]
+    },
+    "cdc": {
+      "chunker_params": {
+        "min_size": 262144,
+        "avg_size": 1048576,
+        "max_size": 4194304
+      },
+      "initial_sync_seconds": 4.767951458925381,
+      "no_change_sync_seconds": [
+        4.133994417032227,
+        4.050550332991406,
+        4.177981208078563
+      ],
+      "median_no_change_sync_seconds": 4.133994417032227,
+      "bytes_uploaded_per_no_change_sync": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

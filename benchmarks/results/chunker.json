@@ -1,0 +1,50 @@
+{
+  "benchmark": "chunker",
+  "timestamp": "2026-11-30T03:42:18.459295+00:00",
+  "machine": {
+    "platform": "macOS-26.5.2-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu": "Apple M4",
+    "cpu_count": 10,
+    "memory_gb": 17.2,
+    "python": "3.11.13"
+  },
+  "conditions": {
+    "file_size_bytes": 100000000,
+    "file_content": "random bytes, seed 0",
+    "measurement": "wall clock of chunk_file() (finding cut points + SHA-256 of each chunk), file in OS page cache (one warm-up run first)",
+    "reps": 3
+  },
+  "results": {
+    "fixed_python": {
+      "chunker_params": {
+        "chunk_size": 1048576
+      },
+      "seconds": [
+        0.03565129195339978,
+        0.03545795800164342,
+        0.035705999936908484
+      ],
+      "median_seconds": 0.03565129195339978,
+      "median_mb_per_s": 2804.9474372685054,
+      "chunks": 96,
+      "mean_chunk_bytes": 1041666.6666666666
+    },
+    "cdc_python": {
+      "chunker_params": {
+        "min_size": 262144,
+        "avg_size": 1048576,
+        "max_size": 4194304
+      },
+      "seconds": [
+        4.715746708912775,
+        4.732245624996722,
+        4.743188916938379
+      ],
+      "median_seconds": 4.732245624996722,
+      "median_mb_per_s": 21.131616556794697,
+      "chunks": 95,
+      "mean_chunk_bytes": 1052631.5789473683
+    }
+  }
+}
