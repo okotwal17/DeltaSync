@@ -36,6 +36,12 @@ def test_size_is_none_until_stored_then_byte_length(store: ChunkStore) -> None:
     assert store.size(HASH) == len(DATA)
 
 
+def test_sizes_looks_up_many_chunks(store: ChunkStore) -> None:
+    store.put(HASH, DATA)
+    other = sha256_hex(b"not stored")
+    assert store.sizes([HASH, other]) == {HASH: len(DATA), other: None}
+
+
 def test_get_missing_raises_chunk_not_found(store: ChunkStore) -> None:
     with pytest.raises(ChunkNotFound):
         store.get(HASH)

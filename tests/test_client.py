@@ -143,3 +143,31 @@ def test_file_changed_during_sync_is_rejected(http: TestClient, tmp_path: Path) 
 
     with pytest.raises(SyncError):
         SyncClient(http, ChangesFileAfterChunking(CHUNK)).sync_file(src, "f")
+
+
+def test_restore_an_older_version(client: SyncClient, tmp_path: Path) -> None:
+    src = tmp_path / "f"
+    old, new = random_bytes(3 * CHUNK), random_bytes(2 * CHUNK, seed=1)
+    for data in (old, new):
+        src.write_bytes(data)
+        client.sync_file(src, "f")
+
+    assert [v["version"] for v in client.versions("f")] == [1, 2]
+    client.restore("f", tmp_path / "v1", version=1)
+    client.restore("f", tmp_path / "latest")
+    assert (tmp_path / "v1").read_bytes() == old
+    assert (tmp_path / "latest").read_bytes() == new
+    with pytest.raises(FileNotFoundError):
+        client.restore("f", tmp_path / "v3", version=3)
+    with pytest.raises(FileNotFoundError):
+        client.versions("nope")
+
+
+def test_hashes_are_asked_about_in_batches(
+    client: SyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("deltasync.client.HASH_BATCH", 3)
+    src = tmp_path / "f"
+    src.write_bytes(random_bytes(10 * CHUNK))
+    assert client.sync_file(src, "f").chunks_uploaded == 10
+    assert client.sync_file(src, "f").chunks_uploaded == 0

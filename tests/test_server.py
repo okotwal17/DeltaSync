@@ -23,7 +23,7 @@ def test_missing_returns_only_unknown_hashes(http: TestClient) -> None:
     http.put(f"/chunks/{HA}", content=A)
     r = http.post("/chunks/missing", json={"hashes": [HA, HB, HB]})
     assert r.status_code == 200
-    assert r.json() == {"missing": [HB]}  # deduplicated, known one filtered out
+    assert r.json() == {"missing": [HB], "direct": False}  # deduplicated, known one filtered out
 
 
 def test_missing_rejects_malformed_hash(http: TestClient) -> None:
@@ -73,7 +73,7 @@ def test_commit_then_fetch_manifest(http: TestClient) -> None:
     assert r.json() == {"path": "notes.txt", "version": 1, "created": True}
 
     r = http.get("/files/notes.txt/manifest")
-    assert r.json() == {"path": "notes.txt", "version": 1, **manifest_body(A, B)}
+    assert r.json() == {"path": "notes.txt", "version": 1, "direct": False, **manifest_body(A, B)}
 
 
 def test_versions_increment_and_latest_wins(http: TestClient) -> None:
@@ -139,3 +139,26 @@ def test_commit_rejects_lengths_that_do_not_match_stored_chunks(http: TestClient
     assert r.status_code == 400
     assert r.json()["detail"]["chunks"] == [HA]
     assert http.get("/files/f/manifest").status_code == 404  # no version created
+
+
+def test_old_versions_can_be_listed_and_fetched(http: TestClient) -> None:
+    http.put(f"/chunks/{HA}", content=A)
+    http.put(f"/chunks/{HB}", content=B)
+    http.put("/files/d/f/manifest", json=manifest_body(A))
+    http.put("/files/d/f/manifest", json=manifest_body(A, B))
+
+    listed = http.get("/files/d/f/versions").json()["versions"]
+    assert [(v["version"], v["size"]) for v in listed] == [(1, 4), (2, 6)]
+    old = http.get("/files/d/f/manifest", params={"version": 1}).json()
+    assert (old["version"], old["size"]) == (1, 4)
+
+
+def test_unknown_version_or_file_is_404(http: TestClient) -> None:
+    http.put("/files/f/manifest", json={"size": 0, "chunks": []})
+    assert http.get("/files/f/manifest", params={"version": 2}).status_code == 404
+    assert http.get("/files/nope/versions").status_code == 404
+
+
+def test_signed_url_endpoints_do_not_exist_without_direct_transfers(http: TestClient) -> None:
+    for endpoint in ("upload-urls", "download-urls"):
+        assert http.post(f"/chunks/{endpoint}", json={"hashes": [HA]}).status_code in (404, 405)

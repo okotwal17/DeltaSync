@@ -29,12 +29,12 @@ project, not production software.
 | `deltasync/chunking.py` | `Chunker` interface; `FixedSizeChunker`; `GearChunker` (content-defined); `CppChunker` (runs the C++ binary) |
 | `cpp/chunker.cpp` | The same content-defined chunker in C++, run as a subprocess |
 | `deltasync/hashes.py` | SHA-256 helpers shared by everything else |
-| `deltasync/store.py` | `ChunkStore` interface (`has` / `put` / `get`); `LocalChunkStore` on disk; `GCSChunkStore` in a Google Cloud Storage bucket |
+| `deltasync/store.py` | `ChunkStore` interface (`size` / `put` / `get`); `LocalChunkStore` on disk; `GCSChunkStore` in a Google Cloud Storage bucket |
 | `deltasync/manifest.py` | `Manifest`: a file version as an ordered, validated list of chunks |
 | `deltasync/metadata.py` | SQLite: file versions and their manifests |
 | `deltasync/server.py` | FastAPI endpoints |
-| `deltasync/client.py` | `SyncClient`: sync a file or folder, restore a file |
-| `deltasync/cli.py` | `serve`, `sync`, `restore` commands |
+| `deltasync/client.py` | `SyncClient`: sync a file or folder, list versions, restore any version |
+| `deltasync/cli.py` | `serve`, `sync`, `restore`, `versions` commands |
 
 ## Design decisions and tradeoffs
 
@@ -88,20 +88,32 @@ same chunk can't overwrite each other and repeated puts are no-ops. Both stores
 pass the same contract tests (`tests/test_store.py`); the automated GCS tests
 run against a local emulator (fake-gcs-server).
 
-**Direct uploads with signed URLs (stage, then verify).** With
-`--direct-uploads`, the server answers `/chunks/missing` with a short-lived
-signed URL per missing chunk, and clients PUT chunk bytes straight to GCS, so
-uploads no longer pass through the server. Clients can't be trusted to upload
-the right bytes, so the signed URLs point at a staging name,
+**Direct transfers with signed URLs (stage, then verify).** With
+`--direct-transfers`, the server hands out short-lived signed URLs and clients
+send chunk bytes straight to GCS and download them straight from GCS, so
+they don't pass through the server on the way. Clients can't be trusted to
+upload the right bytes, so upload URLs point at a staging name,
 `pending/<sha256>/<random id>`, never at `chunks/`. When the manifest is
-committed, the server reads each pending object, checks its SHA-256, and only
-then copies it to `chunks/<sha256>` (a server-side copy inside GCS) and deletes
-the pending object; wrong bytes are deleted and the commit fails with 409.
+committed, the server reads each pending object (8 at a time), checks its
+SHA-256, and only then copies it to `chunks/<sha256>` (a server-side copy
+inside GCS) and deletes the pending object. Wrong bytes are deleted and the
+commit fails with 409; the client uploads those chunks again and retries once.
+On restore, the client checks every chunk's SHA-256 itself, as always.
 The signature also fixes the object name, the content type and a maximum size
 (16 MiB), which GCS enforces itself. The cost: the server still reads every
-new chunk once. Deployed in the same region as the bucket, that read stays
-inside Google's network; run on a laptop, it downloads every new chunk.
-Restores still go through the server.
+new chunk once, and the client waits for that at commit. Deployed in the same
+region as the bucket, that read stays inside Google's network; run on a
+laptop, it downloads every new chunk.
+
+**URLs in batches, and resuming.** Signed URLs expire after 15 minutes, so the
+client asks for 64 at a time, just before using them, and transfers 8 chunks
+at once. If a sync is interrupted, the chunks that arrived are still in
+`pending/`; the next sync gets no URL for those and uploads only the rest.
+They are still verified at commit like any other upload.
+
+**Version history.** Every changed sync adds a version and old ones are kept, so
+`restore --version N` can bring back any of them. Versions share unchanged
+chunks. Nothing is ever deleted yet, so storage only grows.
 
 Checked manually against a real bucket (us-central1) on 2026-11-30: sync,
 edit + re-sync and restore worked (restored file byte-identical); wrong bytes
@@ -110,11 +122,19 @@ upload without the signed headers (400), an upload over 16 MiB (400), and a
 signed URL edited to point at `chunks/` (403); `pending/` was empty after
 every sync.
 
+Checked again on 2026-12-07 after adding batches, resuming, direct downloads
+and version history (5 MiB file, 80 chunks of 64 KiB): a sync cut off after 30
+chunks resumed by uploading only the other 50; a deliberately corrupted upload
+was rejected and re-sent automatically; the latest version and version 1 were
+restored byte-identical, downloaded directly from GCS; and a download URL
+edited to point at another chunk was refused (403).
+
 **Atomic writes.** Both the store and restore write to a temp file and then
 rename it into place, so a crash never leaves a partial chunk or partial file
 under its real name.
 
-Known simplifications: chunks are uploaded one at a time; there is no
+Known simplifications: without direct transfers, chunks are sent one at a
+time; there is no
 authentication; the client keeps no local cache, so every sync re-reads and
 re-hashes every file (see the no-change result below).
 
@@ -289,6 +309,8 @@ python -m deltasync.cli serve --data-dir data          # terminal 1
 python -m deltasync.cli sync ./some_folder             # terminal 2
 python -m deltasync.cli sync ./notes.txt --chunker fixed   # or cdc (default), cdc-cpp
 python -m deltasync.cli restore notes.txt ./restored.txt
+python -m deltasync.cli versions notes.txt                 # list versions
+python -m deltasync.cli restore notes.txt ./old.txt --version 1
 
 # Google Cloud Storage backend, using a local emulator (no Google account needed)
 docker run -d --name deltasync-fake-gcs -p 4443:4443 fsouza/fake-gcs-server -scheme http -port 4443
@@ -298,10 +320,10 @@ curl -X POST -H 'Content-Type: application/json' -d '{"name":"deltasync-demo"}' 
 python -m deltasync.cli serve --store gcs --gcs-bucket deltasync-demo --data-dir data
 # (the GCS tests run automatically when the emulator is up, and are skipped otherwise)
 
-# Real GCS with direct uploads: needs Application Default Credentials for a
+# Real GCS with direct transfers: needs Application Default Credentials for a
 # service account with Storage Object Admin on the bucket, e.g.
 #   gcloud auth application-default login --impersonate-service-account=<sa-email>
-python -m deltasync.cli serve --store gcs --gcs-bucket <bucket> --direct-uploads --data-dir data
+python -m deltasync.cli serve --store gcs --gcs-bucket <bucket> --direct-transfers --data-dir data
 
 python benchmarks/bench_chunker.py       # each writes benchmarks/results/<name>.json
 python benchmarks/bench_insertion.py
@@ -316,8 +338,9 @@ python benchmarks/bench_dedup.py         # downloads ~270 MB of CPython releases
 ## Future work
 
 - C++ chunker as an in-process extension (e.g. pybind11) to avoid the per-file process start
-- Signed download URLs so restores also bypass the server; a lifecycle rule to expire abandoned `pending/` uploads
+- A lifecycle rule to expire abandoned `pending/` uploads
+- Verify uploads in background workers, so the client doesn't wait at commit
 - File watcher using OS change notifications (inotify or FSEvents) to sync automatically
-- Resumable uploads and conflict handling
-- Garbage collection of unreferenced chunks
+- Conflict handling
+- Deleting files, and garbage collection of unreferenced chunks
 - AI-assisted organizing of files into folders (rules first, LLM fallback, measured accuracy)

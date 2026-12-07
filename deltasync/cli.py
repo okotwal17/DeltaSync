@@ -4,6 +4,8 @@
     python -m deltasync.cli sync    ./myfolder         --server http://127.0.0.1:8000
     python -m deltasync.cli sync    ./notes.txt        --remote notes.txt
     python -m deltasync.cli restore notes.txt ./out.txt
+    python -m deltasync.cli versions notes.txt
+    python -m deltasync.cli restore notes.txt ./old.txt --version 1
 """
 
 from __future__ import annotations
@@ -55,7 +57,7 @@ def cmd_serve(args: argparse.Namespace) -> None:
         store,
         MetadataDB(data_dir / "meta.db"),
         verify_uploads=not args.unsafe_skip_verify,
-        direct_uploads=args.direct_uploads,
+        direct_transfers=args.direct_transfers,
     )
     uvicorn.run(app, host=args.host, port=args.port, log_level=args.log_level)
 
@@ -70,7 +72,10 @@ def print_report(r: SyncReport) -> None:
 
 def cmd_sync(args: argparse.Namespace) -> None:
     path = Path(args.path)
-    with httpx.Client(base_url=args.server, timeout=60) as http:
+    # With direct transfers the server verifies all new chunks while we wait
+    # for the commit, which can take minutes for a big file: hence the long
+    # read timeout. Connecting and sending still time out after 60 s.
+    with httpx.Client(base_url=args.server, timeout=httpx.Timeout(60, read=3600)) as http:
         client = SyncClient(http, make_chunker(args.chunker))
         if path.is_dir():
             for report in client.sync_folder(path):
@@ -81,8 +86,14 @@ def cmd_sync(args: argparse.Namespace) -> None:
 
 def cmd_restore(args: argparse.Namespace) -> None:
     with httpx.Client(base_url=args.server, timeout=60) as http:
-        manifest = SyncClient(http, make_chunker("fixed")).restore(args.remote, args.dest)
+        manifest = SyncClient(http, make_chunker("fixed")).restore(args.remote, args.dest, args.version)
     print(f"restored {args.remote} -> {args.dest} ({manifest.size} bytes)")
+
+
+def cmd_versions(args: argparse.Namespace) -> None:
+    with httpx.Client(base_url=args.server, timeout=60) as http:
+        for v in SyncClient(http, make_chunker("fixed")).versions(args.remote):
+            print(f"v{v['version']}  {v['size']} bytes  {v['created_at']}")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -97,8 +108,8 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--store", choices=["local", "gcs"], default="local",
                    help="where chunk bytes go (metadata is always SQLite in --data-dir)")
     p.add_argument("--gcs-bucket", help="bucket name, required with --store gcs")
-    p.add_argument("--direct-uploads", action="store_true",
-                   help="with --store gcs: clients upload chunks straight to GCS via signed URLs")
+    p.add_argument("--direct-transfers", action="store_true",
+                   help="with --store gcs: clients upload and download chunks straight to/from GCS via signed URLs")
     p.add_argument(
         "--unsafe-skip-verify",
         action="store_true",
@@ -116,14 +127,20 @@ def main(argv: list[str] | None = None) -> None:
     p = sub.add_parser("restore", help="download a file from the server")
     p.add_argument("remote")
     p.add_argument("dest")
+    p.add_argument("--version", type=int, help="version number to restore (default: latest)")
     p.add_argument("--server", default=DEFAULT_SERVER)
     p.set_defaults(func=cmd_restore)
+
+    p = sub.add_parser("versions", help="list the versions of a file on the server")
+    p.add_argument("remote")
+    p.add_argument("--server", default=DEFAULT_SERVER)
+    p.set_defaults(func=cmd_versions)
 
     args = parser.parse_args(argv)
     if getattr(args, "store", None) == "gcs" and not args.gcs_bucket:
         parser.error("--gcs-bucket is required with --store gcs")
-    if getattr(args, "direct_uploads", False) and args.store != "gcs":
-        parser.error("--direct-uploads requires --store gcs")
+    if getattr(args, "direct_transfers", False) and args.store != "gcs":
+        parser.error("--direct-transfers requires --store gcs")
     args.func(args)
 
 

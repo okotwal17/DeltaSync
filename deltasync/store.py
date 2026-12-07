@@ -10,6 +10,8 @@ import os
 import tempfile
 import uuid
 from abc import ABC, abstractmethod
+from collections.abc import Iterable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
@@ -22,6 +24,7 @@ from google.auth.credentials import Credentials
 from deltasync.hashes import is_sha256_hex, sha256_hex
 
 MAX_CHUNK_SIZE = 16 * 1024 * 1024  # largest chunk any store accepts (16 MiB)
+PARALLEL_REQUESTS = 8  # how many requests we send to cloud storage at the same time
 
 
 class ChunkNotFound(KeyError):
@@ -38,6 +41,10 @@ class ChunkStore(ABC):
     def has(self, sha256: str) -> bool:
         """True if a chunk with this hash is stored."""
         return self.size(sha256) is not None
+
+    def sizes(self, hashes: Iterable[str]) -> dict[str, int | None]:
+        """size() for many chunks. Stores where each lookup is slow can override this."""
+        return {h: self.size(h) for h in hashes}
 
     @abstractmethod
     def put(self, sha256: str, data: bytes) -> None:
@@ -60,8 +67,8 @@ class UploadTarget:
     headers: dict[str, str]  # the client must send exactly these headers
 
 
-class DirectUploadStore(ABC):
-    """Extra capability for stores that let clients upload straight to storage.
+class DirectTransferStore(ABC):
+    """Extra capability for stores that clients can upload to and download from directly.
 
     Clients never write to the final chunk location. They upload to a
     "pending" location; the server later checks the bytes really hash to the
@@ -72,6 +79,18 @@ class DirectUploadStore(ABC):
     @abstractmethod
     def upload_target(self, sha256: str) -> UploadTarget:
         """A short-lived URL a client can PUT the chunk's bytes to."""
+
+    @abstractmethod
+    def download_url(self, sha256: str) -> str:
+        """A short-lived URL a client can GET the chunk's bytes from."""
+
+    @abstractmethod
+    def has_pending(self, sha256: str) -> bool:
+        """True if an upload for sha256 is waiting to be verified.
+
+        Its bytes may still be wrong. This only tells a client that is
+        resuming a sync that it doesn't need to upload the chunk again yet.
+        """
 
     @abstractmethod
     def promote_pending(self, sha256: str) -> bool:
@@ -138,7 +157,7 @@ class LocalChunkStore(ChunkStore):
             raise ChunkNotFound(sha256) from None
 
 
-class GCSChunkStore(ChunkStore, DirectUploadStore):
+class GCSChunkStore(ChunkStore, DirectTransferStore):
     """Stores each chunk as an object in a Google Cloud Storage bucket: chunks/<hash>.
 
     GCS is a flat key -> blob store, so no fan-out folders are needed. The
@@ -177,6 +196,12 @@ class GCSChunkStore(ChunkStore, DirectUploadStore):
         # None if it doesn't exist. The metadata includes the size.
         blob = self.bucket.get_blob(self._blob(sha256).name)
         return None if blob is None else blob.size
+
+    def sizes(self, hashes: Iterable[str]) -> dict[str, int | None]:
+        # Each lookup is a network request, so do several at once.
+        hashes = list(hashes)
+        with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
+            return dict(zip(hashes, pool.map(self.size, hashes)))
 
     def put(self, sha256: str, data: bytes) -> None:
         # if_generation_match=0 means "only create this object if it doesn't
@@ -218,6 +243,20 @@ class GCSChunkStore(ChunkStore, DirectUploadStore):
             api_access_endpoint=self.url_endpoint,
         )
         return UploadTarget(url=url, headers=headers)
+
+    def download_url(self, sha256: str) -> str:
+        return self._blob(sha256).generate_signed_url(
+            version="v4",
+            method="GET",
+            expiration=self.url_ttl,
+            credentials=self.signing_credentials,
+            api_access_endpoint=self.url_endpoint,
+        )
+
+    def has_pending(self, sha256: str) -> bool:
+        require_valid_hash(sha256)
+        blobs = self.bucket.list_blobs(prefix=f"{self.pending_prefix}{sha256}/", max_results=1)
+        return next(iter(blobs), None) is not None
 
     def promote_pending(self, sha256: str) -> bool:
         require_valid_hash(sha256)

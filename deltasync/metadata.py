@@ -17,6 +17,7 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 from deltasync.chunking import Chunk
 from deltasync.manifest import Manifest
@@ -41,6 +42,12 @@ CREATE TABLE IF NOT EXISTS version_chunks (
 """
 
 
+class VersionInfo(NamedTuple):
+    version: int
+    size: int
+    created_at: str  # UTC, ISO 8601
+
+
 class MetadataDB:
     def __init__(self, db_path: str | Path) -> None:
         Path(db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -55,10 +62,18 @@ class MetadataDB:
         # isolation_level=None means we control transactions with explicit BEGIN/COMMIT.
         return sqlite3.connect(self.db_path, isolation_level=None)
 
-    def latest(self, path: str) -> tuple[int, Manifest] | None:
-        """Return (version number, manifest) of the newest version, or None."""
+    def get(self, path: str, version: int | None = None) -> tuple[int, Manifest] | None:
+        """Return (version number, manifest) of one version (default: the newest), or None."""
         with closing(self._connect()) as conn:
-            return self._latest(conn, path)
+            return self._get(conn, path, version)
+
+    def versions(self, path: str) -> list[VersionInfo]:
+        """All versions of `path`, oldest first (empty if the file doesn't exist)."""
+        with closing(self._connect()) as conn:
+            rows = conn.execute(
+                "SELECT version, size, created_at FROM versions WHERE path = ? ORDER BY version", (path,)
+            ).fetchall()
+        return [VersionInfo(*row) for row in rows]
 
     def commit(self, path: str, manifest: Manifest) -> tuple[int, bool]:
         """Record a new version of `path`. Returns (version, created).
@@ -73,7 +88,7 @@ class MetadataDB:
             # "next version" number.
             conn.execute("BEGIN IMMEDIATE")
             try:
-                latest = self._latest(conn, path)
+                latest = self._get(conn, path)
                 if latest is not None and latest[1] == manifest:
                     conn.execute("COMMIT")
                     return latest[0], False
@@ -96,17 +111,22 @@ class MetadataDB:
                 raise
 
     @staticmethod
-    def _latest(conn: sqlite3.Connection, path: str) -> tuple[int, Manifest] | None:
+    def _get(
+        conn: sqlite3.Connection, path: str, version: int | None = None
+    ) -> tuple[int, Manifest] | None:
+        # With no version given, the first condition is true for every row,
+        # so this picks the highest version number.
         row = conn.execute(
-            "SELECT id, version, size FROM versions WHERE path = ? ORDER BY version DESC LIMIT 1",
-            (path,),
+            "SELECT id, version, size FROM versions WHERE path = ? AND (? IS NULL OR version = ?)"
+            " ORDER BY version DESC LIMIT 1",
+            (path, version, version),
         ).fetchone()
         if row is None:
             return None
-        version_id, version, size = row
+        version_id, number, size = row
         rows = conn.execute(
             "SELECT byte_offset, length, sha256 FROM version_chunks WHERE version_id = ? ORDER BY idx",
             (version_id,),
         ).fetchall()
         chunks = tuple(Chunk(offset, length, sha256) for offset, length, sha256 in rows)
-        return version, Manifest(size=size, chunks=chunks)
+        return number, Manifest(size=size, chunks=chunks)

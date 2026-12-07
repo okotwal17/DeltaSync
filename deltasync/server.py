@@ -2,14 +2,20 @@
 
 Endpoints:
     POST /chunks/missing            which of these hashes don't you have?
-                                    (with direct uploads: also a signed upload URL for each)
     PUT  /chunks/{sha256}           upload one chunk through the server (body = raw bytes)
     GET  /chunks/{sha256}           download one chunk
     PUT  /files/{path}/manifest     commit a new version of a file
-    GET  /files/{path}/manifest     latest version's manifest
+    GET  /files/{path}/manifest     latest version's manifest (or ?version=N)
+    GET  /files/{path}/versions     list of all versions of a file
+
+Only with direct transfers (chunk bytes go straight to/from cloud storage):
+    POST /chunks/upload-urls        signed upload URLs for these chunks
+    POST /chunks/download-urls      signed download URLs for these chunks
 """
 
 from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from pydantic import BaseModel
@@ -18,12 +24,18 @@ from deltasync.chunking import Chunk
 from deltasync.hashes import is_sha256_hex, sha256_hex
 from deltasync.manifest import Manifest
 from deltasync.metadata import MetadataDB
-from deltasync.store import MAX_CHUNK_SIZE, ChunkNotFound, ChunkStore, DirectUploadStore
+from deltasync.store import (
+    MAX_CHUNK_SIZE,
+    PARALLEL_REQUESTS,
+    ChunkNotFound,
+    ChunkStore,
+    DirectTransferStore,
+)
 
 
 # Request/response shapes. FastAPI validates incoming JSON against these
 # and returns 422 automatically if the shape is wrong.
-class MissingRequest(BaseModel):
+class HashList(BaseModel):
     hashes: list[str]
 
 
@@ -34,9 +46,17 @@ class UploadTargetModel(BaseModel):
 
 class MissingResponse(BaseModel):
     missing: list[str]
-    # Only with direct uploads: where to PUT each missing chunk. When absent,
-    # clients upload through PUT /chunks/{sha256} instead.
-    uploads: dict[str, UploadTargetModel] | None = None
+    # True: upload using /chunks/upload-urls. False: use PUT /chunks/{sha256}.
+    direct: bool
+
+
+class UploadUrlsResponse(BaseModel):
+    # Chunks that are already uploaded and waiting to be verified are left out.
+    uploads: dict[str, UploadTargetModel]
+
+
+class DownloadUrlsResponse(BaseModel):
+    urls: dict[str, str]
 
 
 class ChunkModel(BaseModel):
@@ -59,6 +79,19 @@ class CommitResponse(BaseModel):
 class FileManifestResponse(ManifestModel):
     path: str
     version: int
+    # True: download using /chunks/download-urls. False: use GET /chunks/{sha256}.
+    direct: bool
+
+
+class VersionModel(BaseModel):
+    version: int
+    size: int
+    created_at: str
+
+
+class VersionsResponse(BaseModel):
+    path: str
+    versions: list[VersionModel]
 
 
 def require_valid_hash(sha256: str) -> None:
@@ -70,7 +103,7 @@ def create_app(
     store: ChunkStore,
     db: MetadataDB,
     verify_uploads: bool = True,
-    direct_uploads: bool = False,
+    direct_transfers: bool = False,
 ) -> FastAPI:
     """Build the app around a given store and database (tests pass temp ones).
 
@@ -78,28 +111,25 @@ def create_app(
     only so a benchmark can measure what the check costs; never turn it off
     for real use.
 
-    direct_uploads=True hands clients signed URLs so chunk bytes go straight
-    to storage instead of through this server. Needs a DirectUploadStore. The
-    bytes are still verified: at manifest commit, before they become chunks.
+    direct_transfers=True hands clients signed URLs so chunk bytes go straight
+    to and from storage instead of through this server. Needs a DirectTransferStore. The
+    uploads are still verified: at manifest commit, before they become chunks.
     """
-    if direct_uploads and not isinstance(store, DirectUploadStore):
-        raise ValueError(f"{type(store).__name__} does not support direct uploads")
+    if direct_transfers and not isinstance(store, DirectTransferStore):
+        raise ValueError(f"{type(store).__name__} does not support direct transfers")
     app = FastAPI(title="DeltaSync")
 
-    @app.post("/chunks/missing", response_model_exclude_none=True)
-    def missing_chunks(req: MissingRequest) -> MissingResponse:
+    @app.post("/chunks/missing")
+    def missing_chunks(req: HashList) -> MissingResponse:
         for h in req.hashes:
             require_valid_hash(h)
         # dict.fromkeys removes duplicates while keeping the order.
-        missing = [h for h in dict.fromkeys(req.hashes) if not store.has(h)]
-        if not direct_uploads:
-            return MissingResponse(missing=missing)
-        assert isinstance(store, DirectUploadStore)
-        uploads = {}
-        for h in missing:
-            target = store.upload_target(h)
-            uploads[h] = UploadTargetModel(url=target.url, headers=target.headers)
-        return MissingResponse(missing=missing, uploads=uploads)
+        sizes = store.sizes(dict.fromkeys(req.hashes))
+        return MissingResponse(missing=[h for h, size in sizes.items() if size is None], direct=direct_transfers)
+
+    if direct_transfers:
+        assert isinstance(store, DirectTransferStore)
+        add_direct_transfer_routes(app, store)
 
     # async because reading the raw request body is an async operation.
     # The hashing and disk write below run on the event loop; for one 1 MiB
@@ -141,14 +171,15 @@ def create_app(
             raise HTTPException(400, str(e)) from None
 
         # Stored size of every referenced chunk (None = not stored).
-        sizes = {h: store.size(h) for h in dict.fromkeys(manifest.hashes)}
-        if direct_uploads:
+        sizes = store.sizes(dict.fromkeys(manifest.hashes))
+        if direct_transfers:
             # Chunks uploaded with signed URLs are still pending: verify their
-            # SHA-256 now and promote the valid ones to real chunks.
-            assert isinstance(store, DirectUploadStore)
-            for h, size in sizes.items():
-                if size is None and store.promote_pending(h):
-                    sizes[h] = store.size(h)
+            # SHA-256 now (several at once) and promote the valid ones to real chunks.
+            assert isinstance(store, DirectTransferStore)
+            unverified = [h for h, size in sizes.items() if size is None]
+            with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
+                promoted = list(pool.map(store.promote_pending, unverified))
+            sizes.update(store.sizes(h for h, ok in zip(unverified, promoted) if ok))
 
         # A version may only point at chunks that really exist, with the
         # lengths the manifest claims, so every committed version can be restored.
@@ -163,11 +194,52 @@ def create_app(
         return CommitResponse(path=path, version=version, created=created)
 
     @app.get("/files/{path:path}/manifest")
-    def get_manifest(path: str) -> FileManifestResponse:
-        latest = db.latest(path)
-        if latest is None:
+    def get_manifest(path: str, version: int | None = None) -> FileManifestResponse:
+        found = db.get(path, version)
+        if found is None:
+            raise HTTPException(404, "file or version not found")
+        number, manifest = found
+        return FileManifestResponse(path=path, version=number, direct=direct_transfers, **manifest.to_dict())
+
+    @app.get("/files/{path:path}/versions")
+    def list_versions(path: str) -> VersionsResponse:
+        versions = db.versions(path)
+        if not versions:
             raise HTTPException(404, "file not found")
-        version, manifest = latest
-        return FileManifestResponse(path=path, version=version, **manifest.to_dict())
+        return VersionsResponse(
+            path=path,
+            versions=[VersionModel(version=v.version, size=v.size, created_at=v.created_at) for v in versions],
+        )
 
     return app
+
+
+def add_direct_transfer_routes(app: FastAPI, store: DirectTransferStore) -> None:
+    """Endpoints that hand out signed URLs.
+
+    Clients ask for URLs in small batches, just before using them, because
+    the URLs expire. Creating a URL can itself be a network request (Google
+    signs it for us), so each batch is handled several at a time.
+    """
+
+    @app.post("/chunks/upload-urls")
+    def upload_urls(req: HashList) -> UploadUrlsResponse:
+        for h in req.hashes:
+            require_valid_hash(h)
+
+        def target(h: str) -> UploadTargetModel | None:
+            if store.has_pending(h):
+                return None  # uploaded by an earlier, interrupted sync
+            t = store.upload_target(h)
+            return UploadTargetModel(url=t.url, headers=t.headers)
+
+        with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
+            targets = list(pool.map(target, req.hashes))
+        return UploadUrlsResponse(uploads={h: t for h, t in zip(req.hashes, targets) if t is not None})
+
+    @app.post("/chunks/download-urls")
+    def download_urls(req: HashList) -> DownloadUrlsResponse:
+        for h in req.hashes:
+            require_valid_hash(h)
+        with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
+            return DownloadUrlsResponse(urls=dict(zip(req.hashes, pool.map(store.download_url, req.hashes))))
