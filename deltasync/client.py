@@ -16,14 +16,13 @@ import os
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
 
-from deltasync.chunking import Chunk, Chunker
+from deltasync.chunking import Chunker
 from deltasync.hashes import sha256_hex
-from deltasync.manifest import Manifest
+from deltasync.models import Chunk, Manifest, SyncReport
 
 URL_BATCH = 64  # signed URLs requested at a time
 PARALLEL_TRANSFERS = 8  # chunks uploaded or downloaded at the same time
@@ -41,18 +40,6 @@ class IntegrityError(SyncError):
 def batches(items: list[Chunk], size: int) -> Iterator[list[Chunk]]:
     for i in range(0, len(items), size):
         yield items[i : i + size]
-
-
-@dataclass(frozen=True)
-class SyncReport:
-    remote_path: str
-    version: int
-    created: bool  # False if the server already had this exact version
-    file_size: int
-    chunks_total: int
-    chunks_uploaded: int
-    bytes_uploaded: int
-    seconds: float
 
 
 class SyncClient:

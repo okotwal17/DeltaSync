@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from deltasync.chunking import GEAR_TABLE, Chunk, FixedSizeChunker, GearChunker
+from deltasync.chunking import GEAR_TABLE, FixedSizeChunker, GearChunker
+from deltasync.models import Chunk
 
 # Small sizes keep the pure-Python tests fast.
 MIN, AVG, MAX = 1024, 4096, 16384

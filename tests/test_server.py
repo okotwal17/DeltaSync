@@ -97,10 +97,10 @@ def test_nested_paths(http: TestClient) -> None:
     assert http.get("/files/docs/2026/a.txt/manifest").json()["path"] == "docs/2026/a.txt"
 
 
-def test_invalid_manifest_is_400(http: TestClient) -> None:
+def test_invalid_manifest_is_422(http: TestClient) -> None:
     body = manifest_body(A)
     body["size"] = 99  # doesn't match the chunks
-    assert http.put("/files/f/manifest", json=body).status_code == 400
+    assert http.put("/files/f/manifest", json=body).status_code == 422
 
 
 def test_empty_file_can_be_committed(http: TestClient) -> None:

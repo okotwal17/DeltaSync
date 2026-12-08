@@ -13,17 +13,11 @@ import os
 import subprocess
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import NamedTuple
 
 from deltasync.hashes import sha256_hex
+from deltasync.models import Chunk
 
 DEFAULT_CHUNK_SIZE = 1024 * 1024  # 1 MiB
-
-
-class Chunk(NamedTuple):
-    offset: int  # byte position in the file where this chunk starts
-    length: int  # number of bytes in the chunk
-    sha256: str  # hex SHA-256 of the chunk's bytes: its identity
 
 
 class Chunker(ABC):
@@ -165,7 +159,7 @@ class CppChunker(Chunker):
     """Runs cpp/chunker.cpp, which finds the same cut points as GearChunker.
 
     The binary prints one "offset length sha256" line per chunk; this class
-    parses that into Chunk tuples. Build it with:  make -C cpp
+    parses that into Chunk objects. Build it with:  make -C cpp
     """
 
     def __init__(

@@ -17,10 +17,8 @@ import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import NamedTuple
 
-from deltasync.chunking import Chunk
-from deltasync.manifest import Manifest
+from deltasync.models import Chunk, Manifest, VersionInfo
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS versions (
@@ -40,12 +38,6 @@ CREATE TABLE IF NOT EXISTS version_chunks (
     PRIMARY KEY (version_id, idx)
 );
 """
-
-
-class VersionInfo(NamedTuple):
-    version: int
-    size: int
-    created_at: str  # UTC, ISO 8601
 
 
 class MetadataDB:

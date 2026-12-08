@@ -18,12 +18,20 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from pydantic import BaseModel
 
-from deltasync.chunking import Chunk
 from deltasync.hashes import is_sha256_hex, sha256_hex
-from deltasync.manifest import Manifest
 from deltasync.metadata import MetadataDB
+from deltasync.models import (
+    CommitResponse,
+    DownloadUrlsResponse,
+    FileManifestResponse,
+    HashList,
+    Manifest,
+    MissingResponse,
+    UploadTarget,
+    UploadUrlsResponse,
+    VersionsResponse,
+)
 from deltasync.store import (
     MAX_CHUNK_SIZE,
     PARALLEL_REQUESTS,
@@ -31,67 +39,6 @@ from deltasync.store import (
     ChunkStore,
     DirectTransferStore,
 )
-
-
-# Request/response shapes. FastAPI validates incoming JSON against these
-# and returns 422 automatically if the shape is wrong.
-class HashList(BaseModel):
-    hashes: list[str]
-
-
-class UploadTargetModel(BaseModel):
-    url: str
-    headers: dict[str, str]
-
-
-class MissingResponse(BaseModel):
-    missing: list[str]
-    # True: upload using /chunks/upload-urls. False: use PUT /chunks/{sha256}.
-    direct: bool
-
-
-class UploadUrlsResponse(BaseModel):
-    # Chunks that are already uploaded and waiting to be verified are left out.
-    uploads: dict[str, UploadTargetModel]
-
-
-class DownloadUrlsResponse(BaseModel):
-    urls: dict[str, str]
-
-
-class ChunkModel(BaseModel):
-    offset: int
-    length: int
-    sha256: str
-
-
-class ManifestModel(BaseModel):
-    size: int
-    chunks: list[ChunkModel]
-
-
-class CommitResponse(BaseModel):
-    path: str
-    version: int
-    created: bool  # False if the manifest matched the latest version
-
-
-class FileManifestResponse(ManifestModel):
-    path: str
-    version: int
-    # True: download using /chunks/download-urls. False: use GET /chunks/{sha256}.
-    direct: bool
-
-
-class VersionModel(BaseModel):
-    version: int
-    size: int
-    created_at: str
-
-
-class VersionsResponse(BaseModel):
-    path: str
-    versions: list[VersionModel]
 
 
 def require_valid_hash(sha256: str) -> None:
@@ -161,14 +108,9 @@ def create_app(
 
     # {path:path} lets the path contain slashes, e.g. /files/docs/a.txt/manifest.
     @app.put("/files/{path:path}/manifest")
-    def commit_manifest(path: str, body: ManifestModel) -> CommitResponse:
-        try:
-            manifest = Manifest(
-                size=body.size,
-                chunks=tuple(Chunk(c.offset, c.length, c.sha256) for c in body.chunks),
-            )
-        except ValueError as e:
-            raise HTTPException(400, str(e)) from None
+    def commit_manifest(path: str, manifest: Manifest) -> CommitResponse:
+        # FastAPI builds the Manifest from the JSON body, which runs its checks
+        # (no gaps, sizes add up). If they fail, the client gets a 422.
 
         # Stored size of every referenced chunk (None = not stored).
         sizes = store.sizes(dict.fromkeys(manifest.hashes))
@@ -199,17 +141,16 @@ def create_app(
         if found is None:
             raise HTTPException(404, "file or version not found")
         number, manifest = found
-        return FileManifestResponse(path=path, version=number, direct=direct_transfers, **manifest.to_dict())
+        return FileManifestResponse(
+            path=path, version=number, size=manifest.size, chunks=list(manifest.chunks), direct=direct_transfers
+        )
 
     @app.get("/files/{path:path}/versions")
     def list_versions(path: str) -> VersionsResponse:
         versions = db.versions(path)
         if not versions:
             raise HTTPException(404, "file not found")
-        return VersionsResponse(
-            path=path,
-            versions=[VersionModel(version=v.version, size=v.size, created_at=v.created_at) for v in versions],
-        )
+        return VersionsResponse(path=path, versions=versions)
 
     return app
 
@@ -227,11 +168,10 @@ def add_direct_transfer_routes(app: FastAPI, store: DirectTransferStore) -> None
         for h in req.hashes:
             require_valid_hash(h)
 
-        def target(h: str) -> UploadTargetModel | None:
+        def target(h: str) -> UploadTarget | None:
             if store.has_pending(h):
                 return None  # uploaded by an earlier, interrupted sync
-            t = store.upload_target(h)
-            return UploadTargetModel(url=t.url, headers=t.headers)
+            return store.upload_target(h)
 
         with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
             targets = list(pool.map(target, req.hashes))

@@ -16,7 +16,8 @@ from pathlib import Path
 import httpx
 
 from deltasync.chunking import Chunker, CppChunker, FixedSizeChunker, GearChunker
-from deltasync.client import SyncClient, SyncReport
+from deltasync.client import SyncClient
+from deltasync.models import SyncReport
 
 DEFAULT_SERVER = "http://127.0.0.1:8000"
 
