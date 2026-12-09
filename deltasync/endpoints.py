@@ -77,6 +77,10 @@ def upload_target_if_needed(store: DirectTransferStore, sha256: str) -> UploadTa
 
 @router.post("/chunks/missing")
 def missing_chunks(req: HashList, request: Request) -> MissingResponse:
+    """Say which of these chunks the server doesn't have.
+
+    First step of a sync: the client then uploads only the missing chunks.
+    """
     state = request.app.state
     require_valid_hashes(req.hashes)
     # dict.fromkeys removes duplicates while keeping the order.
@@ -90,6 +94,10 @@ def missing_chunks(req: HashList, request: Request) -> MissingResponse:
 # chunk that's ~ a millisecond, acceptable for this project.
 @router.put("/chunks/{sha256}", status_code=201)
 async def put_chunk(sha256: str, request: Request) -> dict[str, int | str]:
+    """Receive one chunk, check its hash, and store it.
+
+    Used during a sync when chunks go through this server (no direct transfers).
+    """
     state = request.app.state
     require_valid_hashes([sha256])
     data = await request.body()
@@ -108,6 +116,10 @@ async def put_chunk(sha256: str, request: Request) -> dict[str, int | str]:
 
 @router.get("/chunks/{sha256}")
 def get_chunk(sha256: str, request: Request) -> Response:
+    """Send back the bytes of one chunk.
+
+    Used during a restore when chunks go through this server (no direct transfers).
+    """
     require_valid_hashes([sha256])
     try:
         data = request.app.state.store.get(sha256)
@@ -126,6 +138,10 @@ def get_chunk(sha256: str, request: Request) -> Response:
 # (no gaps, sizes add up). If they fail, the client gets a 422.
 @router.put("/files/{path:path}/manifest")
 def commit_manifest(path: str, manifest: Manifest, request: Request) -> CommitResponse:
+    """Save a new version of a file, after checking that all its chunks are stored.
+
+    Last step of a sync. If nothing changed since the latest version, no new one is saved.
+    """
     state = request.app.state
     # Stored size of every referenced chunk (None = not stored).
     sizes = state.store.sizes(dict.fromkeys(manifest.hashes))
@@ -148,6 +164,10 @@ def commit_manifest(path: str, manifest: Manifest, request: Request) -> CommitRe
 
 @router.get("/files/{path:path}/manifest")
 def get_manifest(path: str, request: Request, version: int | None = None) -> FileManifestResponse:
+    """Send back a file's chunk list: the latest version, or the one asked for.
+
+    First step of a restore: it tells the client which chunks to download.
+    """
     state = request.app.state
     found = state.db.get(path, version)
     if found is None:
@@ -164,6 +184,10 @@ def get_manifest(path: str, request: Request, version: int | None = None) -> Fil
 
 @router.get("/files/{path:path}/versions")
 def list_versions(path: str, request: Request) -> VersionsResponse:
+    """List every saved version of a file, oldest first.
+
+    Used by the `versions` command, to see what can be restored.
+    """
     versions = request.app.state.db.versions(path)
     if not versions:
         raise HTTPException(404, "file not found")
@@ -181,6 +205,11 @@ def list_versions(path: str, request: Request) -> VersionsResponse:
 
 @direct_router.post("/chunks/upload-urls")
 def upload_urls(req: HashList, request: Request) -> UploadUrlsResponse:
+    """Give the client signed links to upload chunks straight to cloud storage.
+
+    Used during a sync instead of PUT /chunks/{sha256}. Chunks that are already
+    uploaded and waiting to be verified get no link, so a sync can resume.
+    """
     store = request.app.state.store
     require_valid_hashes(req.hashes)
     with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:
@@ -190,6 +219,10 @@ def upload_urls(req: HashList, request: Request) -> UploadUrlsResponse:
 
 @direct_router.post("/chunks/download-urls")
 def download_urls(req: HashList, request: Request) -> DownloadUrlsResponse:
+    """Give the client signed links to download chunks straight from cloud storage.
+
+    Used during a restore instead of GET /chunks/{sha256}.
+    """
     store = request.app.state.store
     require_valid_hashes(req.hashes)
     with ThreadPoolExecutor(PARALLEL_REQUESTS) as pool:

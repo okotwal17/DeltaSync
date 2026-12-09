@@ -108,8 +108,10 @@ class GearChunker(Chunker):
         avg_size: int = 1024 * 1024,
         max_size: int = 4 * 1024 * 1024,
     ) -> None:
-        if not 0 < min_size < avg_size <= max_size:
-            raise ValueError("need 0 < min_size < avg_size <= max_size")
+        # avg must be at least min + 2: with min + 1 the threshold would be 2**64,
+        # which doesn't fit in the 64-bit integer the C++ version uses.
+        if not (0 < min_size and min_size + 2 <= avg_size <= max_size):
+            raise ValueError("need 0 < min_size, min_size + 2 <= avg_size <= max_size")
         self.min_size = min_size
         self.avg_size = avg_size
         self.max_size = max_size

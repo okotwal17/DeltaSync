@@ -52,7 +52,6 @@ std::array<uint64_t, 256> make_gear_table() {
 struct Params {
     size_t min_size, avg_size, max_size;
     uint64_t threshold;  // cut when h < threshold
-    bool always_cut;     // avg - min == 1: threshold would be 2^64, every byte cuts
 };
 
 // Returns the end position of the chunk that starts at `start`.
@@ -68,7 +67,7 @@ size_t find_cut(const uint8_t* data, size_t start, size_t end, const Params& p,
         // what the "& MASK64" does in Python.
         h = (h << 1) + gear[data[pos]];
         pos++;
-        if (p.always_cut || h < p.threshold) return pos;
+        if (h < p.threshold) return pos;
     }
     return limit;
 }
@@ -91,15 +90,17 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: %s <file> <min_size> <avg_size> <max_size>\n", argv[0]);
         return 2;
     }
-    if (!(0 < p.min_size && p.min_size < p.avg_size && p.avg_size <= p.max_size)) {
-        std::fprintf(stderr, "error: need 0 < min_size < avg_size <= max_size\n");
+    // avg must be at least min + 2: with min + 1 the threshold would be 2^64,
+    // which doesn't fit in 64 bits.
+    if (!(0 < p.min_size && p.min_size < p.avg_size && p.avg_size - p.min_size >= 2 &&
+          p.avg_size <= p.max_size)) {
+        std::fprintf(stderr, "error: need 0 < min_size, min_size + 2 <= avg_size <= max_size\n");
         return 2;
     }
     // Python: threshold = 2**64 // (avg - min). 2^64 doesn't fit in 64 bits,
     // so do this one division with a 128-bit integer.
     uint64_t divisor = p.avg_size - p.min_size;
-    p.always_cut = (divisor == 1);
-    p.threshold = p.always_cut ? 0 : static_cast<uint64_t>(((unsigned __int128)1 << 64) / divisor);
+    p.threshold = static_cast<uint64_t>(((unsigned __int128)1 << 64) / divisor);
 
     int fd = open(argv[1], O_RDONLY);
     if (fd < 0) {

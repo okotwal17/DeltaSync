@@ -106,7 +106,7 @@ def test_insertion_preserves_most_chunks_with_cdc_but_not_fixed(tmp_path: Path) 
     assert fixed < 0.05
 
 
-@pytest.mark.parametrize("sizes", [(0, 10, 20), (10, 10, 20), (10, 30, 20)])
+@pytest.mark.parametrize("sizes", [(0, 10, 20), (10, 10, 20), (10, 11, 20), (10, 30, 20)])
 def test_rejects_bad_sizes(sizes: tuple[int, int, int]) -> None:
     with pytest.raises(ValueError):
         GearChunker(*sizes)
