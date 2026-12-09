@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from deltasync.chunking import GEAR_TABLE, Chunk, FixedSizeChunker, GearChunker
+from deltasync.chunking import GEAR_TABLE, FixedSizeChunker, GearChunker
+from deltasync.models import Chunk
 
 # Small sizes keep the pure-Python tests fast.
 MIN, AVG, MAX = 1024, 4096, 16384
@@ -105,7 +106,7 @@ def test_insertion_preserves_most_chunks_with_cdc_but_not_fixed(tmp_path: Path) 
     assert fixed < 0.05
 
 
-@pytest.mark.parametrize("sizes", [(0, 10, 20), (10, 10, 20), (10, 30, 20)])
+@pytest.mark.parametrize("sizes", [(0, 10, 20), (10, 10, 20), (10, 11, 20), (10, 30, 20)])
 def test_rejects_bad_sizes(sizes: tuple[int, int, int]) -> None:
     with pytest.raises(ValueError):
         GearChunker(*sizes)

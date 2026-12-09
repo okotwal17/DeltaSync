@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 
 from deltasync.hashes import sha256_hex
-from deltasync.store import ChunkNotFound, ChunkStore, GCSChunkStore, LocalChunkStore
+from deltasync.errors import ChunkNotFound
+from deltasync.store import ChunkStore, GCSChunkStore, LocalChunkStore
 
 DATA = b"hello chunk"
 HASH = sha256_hex(DATA)

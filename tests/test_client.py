@@ -5,7 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from deltasync.chunking import FixedSizeChunker, GearChunker
-from deltasync.client import IntegrityError, SyncClient, SyncError
+from deltasync.client import SyncClient
+from deltasync.errors import IntegrityError, SyncError
 from deltasync.store import LocalChunkStore
 
 CHUNK = 1024

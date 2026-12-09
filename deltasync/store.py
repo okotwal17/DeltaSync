@@ -12,7 +12,6 @@ import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Iterable
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
 
@@ -21,14 +20,12 @@ from google.cloud import storage
 
 from google.auth.credentials import Credentials
 
+from deltasync.errors import ChunkNotFound
 from deltasync.hashes import is_sha256_hex, sha256_hex
+from deltasync.models import UploadTarget
 
 MAX_CHUNK_SIZE = 16 * 1024 * 1024  # largest chunk any store accepts (16 MiB)
 PARALLEL_REQUESTS = 8  # how many requests we send to cloud storage at the same time
-
-
-class ChunkNotFound(KeyError):
-    """Raised by get() when the store has no chunk with that hash."""
 
 
 class ChunkStore(ABC):
@@ -57,14 +54,6 @@ class ChunkStore(ABC):
     @abstractmethod
     def get(self, sha256: str) -> bytes:
         """Return the chunk's bytes, or raise ChunkNotFound."""
-
-
-@dataclass(frozen=True)
-class UploadTarget:
-    """Where and how a client uploads one chunk directly to storage."""
-
-    url: str
-    headers: dict[str, str]  # the client must send exactly these headers
 
 
 class DirectTransferStore(ABC):

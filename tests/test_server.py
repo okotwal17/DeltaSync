@@ -4,8 +4,8 @@ from fastapi.testclient import TestClient
 
 from deltasync.hashes import sha256_hex
 from deltasync.metadata import MetadataDB
-from deltasync.server import MAX_CHUNK_SIZE, create_app
-from deltasync.store import LocalChunkStore
+from deltasync.server import create_app
+from deltasync.store import MAX_CHUNK_SIZE, LocalChunkStore
 
 A, B = b"aaaa", b"bb"
 HA, HB = sha256_hex(A), sha256_hex(B)
@@ -97,10 +97,10 @@ def test_nested_paths(http: TestClient) -> None:
     assert http.get("/files/docs/2026/a.txt/manifest").json()["path"] == "docs/2026/a.txt"
 
 
-def test_invalid_manifest_is_400(http: TestClient) -> None:
+def test_invalid_manifest_is_422(http: TestClient) -> None:
     body = manifest_body(A)
     body["size"] = 99  # doesn't match the chunks
-    assert http.put("/files/f/manifest", json=body).status_code == 400
+    assert http.put("/files/f/manifest", json=body).status_code == 422
 
 
 def test_empty_file_can_be_committed(http: TestClient) -> None:

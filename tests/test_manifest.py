@@ -1,8 +1,7 @@
 import pytest
 
-from deltasync.chunking import Chunk
 from deltasync.hashes import sha256_hex
-from deltasync.manifest import Manifest
+from deltasync.models import Chunk, Manifest
 
 H1 = sha256_hex(b"aaaa")
 H2 = sha256_hex(b"bb")

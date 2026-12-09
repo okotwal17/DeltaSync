@@ -59,10 +59,10 @@ def test_cpp_matches_python_with_default_sizes(tmp_path: Path) -> None:
     assert CppChunker().chunk_file(path) == expected
 
 
-def test_cpp_matches_python_when_avg_minus_min_is_one(tmp_path: Path) -> None:
-    # Edge case: threshold would be 2**64, which doesn't fit in a uint64.
+def test_cpp_matches_python_with_closest_allowed_sizes(tmp_path: Path) -> None:
+    # avg = min + 2 gives the largest threshold that fits in a uint64 (2**63).
     path = write(tmp_path, random_bytes(5000, seed=5))
-    assert CppChunker(10, 11, 50).chunk_file(path) == GearChunker(10, 11, 50).chunk_file(path)
+    assert CppChunker(10, 12, 50).chunk_file(path) == GearChunker(10, 12, 50).chunk_file(path)
 
 
 def test_cpp_hashes_are_real_sha256(tmp_path: Path) -> None:
@@ -92,6 +92,12 @@ def test_rejects_bad_sizes() -> None:
 
 def test_binary_rejects_bad_arguments(tmp_path: Path) -> None:
     path = write(tmp_path, b"abc")
-    for args in (["x"], [str(path), "10", "10", "20"], [str(path), "-1", "10", "20"], [str(path), "a", "10", "20"]):
+    for args in (
+        ["x"],
+        [str(path), "10", "10", "20"],
+        [str(path), "10", "11", "20"],
+        [str(path), "-1", "10", "20"],
+        [str(path), "a", "10", "20"],
+    ):
         r = subprocess.run([str(DEFAULT_CPP_BINARY), *args], capture_output=True)
         assert r.returncode == 2, args

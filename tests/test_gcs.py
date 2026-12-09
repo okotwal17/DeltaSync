@@ -16,7 +16,8 @@ from google.cloud import storage
 from google.oauth2 import service_account
 
 from deltasync.chunking import FixedSizeChunker
-from deltasync.client import IntegrityError, SyncClient, SyncError
+from deltasync.client import SyncClient
+from deltasync.errors import IntegrityError, SyncError
 from deltasync.hashes import sha256_hex
 from deltasync.metadata import MetadataDB
 from deltasync.server import create_app

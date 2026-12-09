@@ -29,10 +29,12 @@ project, not production software.
 | `deltasync/chunking.py` | `Chunker` interface; `FixedSizeChunker`; `GearChunker` (content-defined); `CppChunker` (runs the C++ binary) |
 | `cpp/chunker.cpp` | The same content-defined chunker in C++, run as a subprocess |
 | `deltasync/hashes.py` | SHA-256 helpers shared by everything else |
+| `deltasync/errors.py` | The project's own error types |
 | `deltasync/store.py` | `ChunkStore` interface (`size` / `put` / `get`); `LocalChunkStore` on disk; `GCSChunkStore` in a Google Cloud Storage bucket |
-| `deltasync/manifest.py` | `Manifest`: a file version as an ordered, validated list of chunks |
+| `deltasync/models.py` | Shared data classes: `Chunk`, `Manifest` (a file version as an ordered, validated list of chunks), and the API's request and response bodies |
 | `deltasync/metadata.py` | SQLite: file versions and their manifests |
-| `deltasync/server.py` | FastAPI endpoints |
+| `deltasync/server.py` | `create_app`: builds the FastAPI server around a store and a database |
+| `deltasync/endpoints.py` | The API endpoints |
 | `deltasync/client.py` | `SyncClient`: sync a file or folder, list versions, restore any version |
 | `deltasync/cli.py` | `serve`, `sync`, `restore`, `versions` commands |
 
