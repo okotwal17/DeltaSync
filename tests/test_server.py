@@ -4,8 +4,8 @@ from fastapi.testclient import TestClient
 
 from deltasync.hashes import sha256_hex
 from deltasync.metadata import MetadataDB
-from deltasync.server import MAX_CHUNK_SIZE, create_app
-from deltasync.store import LocalChunkStore
+from deltasync.server import create_app
+from deltasync.store import MAX_CHUNK_SIZE, LocalChunkStore
 
 A, B = b"aaaa", b"bb"
 HA, HB = sha256_hex(A), sha256_hex(B)

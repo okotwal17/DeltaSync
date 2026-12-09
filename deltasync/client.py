@@ -21,20 +21,13 @@ from pathlib import Path
 import httpx
 
 from deltasync.chunking import Chunker
+from deltasync.errors import IntegrityError, SyncError
 from deltasync.hashes import sha256_hex
 from deltasync.models import Chunk, Manifest, SyncReport
 
 URL_BATCH = 64  # signed URLs requested at a time
 PARALLEL_TRANSFERS = 8  # chunks uploaded or downloaded at the same time
 HASH_BATCH = 1000  # hashes per "which are missing?" request
-
-
-class SyncError(Exception):
-    """The server rejected something the client sent."""
-
-
-class IntegrityError(SyncError):
-    """Downloaded data doesn't match what the manifest says it should be."""
 
 
 def batches(items: list[Chunk], size: int) -> Iterator[list[Chunk]]:
@@ -112,21 +105,21 @@ class SyncClient:
                 self._check(self.http.put(f"/chunks/{c.sha256}", content=f.read(c.length)))
         return chunks
 
+    def _upload_one(self, local_path: str | Path, c: Chunk, target: dict) -> None:
+        """Upload one chunk to its signed URL."""
+        # Each thread opens the file itself: a shared file object has only
+        # one position, so threads would read from the wrong place.
+        with open(local_path, "rb") as f:
+            f.seek(c.offset)
+            data = f.read(c.length)
+        self._check(self.storage_http.put(target["url"], content=data, headers=target["headers"]))
+
     def _upload_direct(self, local_path: str | Path, chunks: list[Chunk]) -> list[Chunk]:
         """Upload chunks straight to cloud storage. Returns the chunks sent.
 
         Chunks that an earlier, interrupted sync already uploaded get no URL
         from the server and are skipped.
         """
-
-        def upload_one(c: Chunk, target: dict) -> None:
-            # Each thread opens the file itself: a shared file object has only
-            # one position, so threads would read from the wrong place.
-            with open(local_path, "rb") as f:
-                f.seek(c.offset)
-                data = f.read(c.length)
-            self._check(self.storage_http.put(target["url"], content=data, headers=target["headers"]))
-
         sent: list[Chunk] = []
         with ThreadPoolExecutor(PARALLEL_TRANSFERS) as pool:
             for batch in batches(chunks, URL_BATCH):
@@ -135,7 +128,7 @@ class SyncClient:
                 targets = r.json()["uploads"]
                 to_send = [c for c in batch if c.sha256 in targets]
                 # list() waits for the whole batch and raises if any upload failed.
-                list(pool.map(lambda c: upload_one(c, targets[c.sha256]), to_send))
+                list(pool.map(lambda c: self._upload_one(local_path, c, targets[c.sha256]), to_send))
                 sent += to_send
         return sent
 
@@ -188,20 +181,22 @@ class SyncClient:
             for c in manifest.chunks:
                 f.write(self._fetch(self.http, f"/chunks/{c.sha256}", c))
 
-    def _download_direct(self, tmp: Path, manifest: Manifest) -> None:
-        def download_one(c: Chunk, url: str) -> None:
-            data = self._fetch(self.storage_http, url, c)
-            # Chunks finish in any order, so each is written at its own offset.
-            with open(tmp, "r+b") as f:
-                f.seek(c.offset)
-                f.write(data)
+    def _download_one(self, tmp: Path, c: Chunk, url: str) -> None:
+        """Download one chunk from its signed URL into its place in the temp file."""
+        data = self._fetch(self.storage_http, url, c)
+        # Chunks finish in any order, so each is written at its own offset.
+        with open(tmp, "r+b") as f:
+            f.seek(c.offset)
+            f.write(data)
 
+    def _download_direct(self, tmp: Path, manifest: Manifest) -> None:
+        """Download all chunks straight from cloud storage, several at a time."""
         with ThreadPoolExecutor(PARALLEL_TRANSFERS) as pool:
             for batch in batches(list(manifest.chunks), URL_BATCH):
                 r = self.http.post("/chunks/download-urls", json={"hashes": [c.sha256 for c in batch]})
                 self._check(r)
                 urls = r.json()["urls"]
-                list(pool.map(lambda c: download_one(c, urls[c.sha256]), batch))
+                list(pool.map(lambda c: self._download_one(tmp, c, urls[c.sha256]), batch))
 
     def _fetch(self, http: httpx.Client, url: str, c: Chunk) -> bytes:
         """Download one chunk and verify it: don't trust the server or the storage."""

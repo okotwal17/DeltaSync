@@ -11,12 +11,14 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import httpx
 
 from deltasync.chunking import Chunker, CppChunker, FixedSizeChunker, GearChunker
 from deltasync.client import SyncClient
+from deltasync.errors import SyncError
 from deltasync.models import SyncReport
 
 DEFAULT_SERVER = "http://127.0.0.1:8000"
@@ -142,7 +144,14 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--gcs-bucket is required with --store gcs")
     if getattr(args, "direct_transfers", False) and args.store != "gcs":
         parser.error("--direct-transfers requires --store gcs")
-    args.func(args)
+    try:
+        args.func(args)
+    except httpx.ConnectError as e:
+        sys.exit(f"error: could not connect to {e.request.url.host} (is the server running?)")
+    except (SyncError, OSError, httpx.HTTPError) as e:
+        # Expected problems (missing file, rejected upload, timeout): print one
+        # line and exit with status 1. Anything else is a bug, so keep its traceback.
+        sys.exit(f"error: {e}")
 
 
 if __name__ == "__main__":
